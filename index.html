@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halifax Collision Explorer — Where is the harm concentrated?</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+  <meta name="description" content="Explore where fatal and injury collisions concentrate in Halifax, Nova Scotia: high-injury intersections and corridors, vulnerable road users, collision types, and trends per 100,000 residents, from HRM open data.">
+  <link rel="canonical" href="https://sagarbhandari.name.np/halifax-collision-explorer/">
+  <meta property="og:title" content="Halifax Collision Explorer">
+  <meta property="og:description" content="Where is the harm concentrated in Halifax — and who bears it? High-injury intersections, corridors, and vulnerable road users from HRM collision open data.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sagarbhandari.name.np/halifax-collision-explorer/">
+  <meta property="og:site_name" content="Sagar Bhandari">
+  <meta property="og:image" content="https://sagarbhandari.name.np/halifax-collision-explorer/img/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://sagarbhandari.name.np/halifax-collision-explorer/img/og-image.jpg">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
+  </script>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/app.css?v=20261226a">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Halifax open data · Road safety · GIS</p>
+      <h1>Halifax Collision Explorer</h1>
+      <p class="subtitle">Where is the harm concentrated in Halifax — and who bears it? Fatal and injury collisions, high-injury intersections and corridors, and the people most at risk.</p>
+    </div>
+    <div class="feed-card" id="feed-card">Loading collision data…</div>
+  </header>
+
+  <section class="findings" id="findings" aria-label="Headline findings"></section>
+
+  <main class="layout" style="margin-top:1rem">
+    <section class="map-card">
+      <div class="controls">
+        <div class="control-group" aria-label="Map layer">
+          <button data-layer="points" class="active">Points</button>
+          <button data-layer="heat">Harm heat</button>
+          <button data-layer="intersections">High-injury intersections</button>
+        </div>
+        <div class="search-box">
+          <input id="search" type="search" placeholder="Search intersection or street…" autocomplete="off" aria-label="Search intersection or street">
+          <div class="search-results" id="search-results" hidden></div>
+        </div>
+        <label class="radius-control">Circle
+          <input type="range" id="radius" min="200" max="5000" step="100" value="1500">
+          <span id="radius-value">1.5 km</span>
+        </label>
+      </div>
+      <div class="controls" style="border-top:0">
+        <div class="toggle-group" aria-label="Filters">
+          <label class="toggle"><input type="checkbox" id="f-fatal-injury"> Fatal + injury only</label>
+          <label class="toggle"><input type="checkbox" id="f-ped"> Pedestrian</label>
+          <label class="toggle"><input type="checkbox" id="f-bike"> Cyclist</label>
+          <label class="toggle"><input type="checkbox" id="f-impaired"> Impaired</label>
+          <label class="toggle"><input type="checkbox" id="f-dark"> Dark / dusk / dawn</label>
+        </div>
+        <label class="toggle">Years
+          <select id="year-range" aria-label="Year range"></select>
+        </label>
+        <span class="filter-note" id="filter-note"></span>
+      </div>
+      <div id="map"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside class="panel" id="panel">
+      <h2 id="panel-title">Inside the circle</h2>
+      <p class="muted" id="panel-sub">Drag the circle centre, click the map, or search a place. Bars compare this area with Halifax overall (white tick).</p>
+      <div class="stat-grid" id="panel-stats"></div>
+      <div id="panel-compare"></div>
+      <p class="note" id="panel-note"></p>
+    </aside>
+  </main>
+
+  <section class="card" id="intersections-card">
+    <h2>High-injury intersections</h2>
+    <p class="muted" id="intersections-intro"></p>
+    <div style="overflow-x:auto">
+    <table class="rank" id="intersections-table">
+      <thead><tr>
+        <th>Intersection</th><th>Fatal + injury</th><th>Fatal</th><th>All collisions</th>
+        <th>Pedestrian / cyclist harm</th><th>Trend by year</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <p class="note" id="intersections-note"></p>
+  </section>
+
+  <section class="card" id="corridors-card">
+    <h2>High-injury corridors</h2>
+    <p class="muted">Streets ranked by fatal + injury collisions recorded on them. Counts are not adjusted for street length or traffic volume, so long, busy highways naturally accumulate more — this shows where harm happens, not which street is riskiest per trip.</p>
+    <div id="corridors"></div>
+  </section>
+
+  <section class="card" id="types-card">
+    <h2>How people are getting hurt</h2>
+    <div class="two-col">
+      <div>
+        <h3>Collision types, by harm</h3>
+        <div id="collision-types"></div>
+      </div>
+      <div>
+        <h3>Contributing factors</h3>
+        <div id="factors"></div>
+      </div>
+    </div>
+    <p class="note" id="types-note"></p>
+  </section>
+
+  <section class="card" id="trends-card">
+    <h2>Trends</h2>
+    <div class="two-col">
+      <div>
+        <h3>Fatal + injury collisions per 100,000 residents</h3>
+        <div id="trend-rate"></div>
+        <p class="note" id="trend-rate-note"></p>
+      </div>
+      <div>
+        <h3>When harm happens</h3>
+        <div id="trend-when"></div>
+        <p class="note" id="trend-when-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="vulnerable-card">
+    <h2>Who bears the harm</h2>
+    <div id="vulnerable"></div>
+  </section>
+
+  <section class="card" id="methodology">
+    <h2>Methodology &amp; limits</h2>
+    <div class="method-grid" id="method-grid"></div>
+  </section>
+
+  <footer id="footer"></footer>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="js/app.js?v=20261226a"></script>
+</body>
+</html>

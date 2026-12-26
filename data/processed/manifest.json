@@ -1,0 +1,25 @@
+{
+  "raw_collisions": 48638,
+  "excluded_no_datetime": 39,
+  "excluded_no_coords": 0,
+  "coords_recovered_from_geometry": 109,
+  "cleaned": 48599,
+  "complete_years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "partial_year": 2026,
+  "coverage_end": "2026-10-31",
+  "app_data_bytes": 2853300,
+  "snap_sensitivity": {
+    "30": 27251,
+    "50": 32466,
+    "75": 37343
+  }
+}
