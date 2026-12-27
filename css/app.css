@@ -274,3 +274,12 @@ table.rank tbody tr:hover { background:#1a2637; }
 .tap-mode-label { color:var(--muted); font-size:.85rem; padding:0 .2rem 0 .6rem; }
 .tap-mode button { min-height:40px; padding:.45rem .8rem; }
 @media (max-width: 760px) { .tap-mode { margin-left:0; } .tap-mode button { min-height:44px; } }
+
+/* Cursor says what a click does: crosshair = pick a place (intersection),
+   pointer = pick a dot (one crash). Dragging still pans in both modes. */
+#map.tap-intersection { cursor: crosshair; }
+#map.tap-collision { cursor: pointer; }
+
+.centre-handle { width:14px; height:14px; margin:9px; border-radius:50%; background:#2dd4bf;
+  border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.6); cursor:grab; }
+.centre-handle:active { cursor:grabbing; }

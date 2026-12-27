@@ -27,9 +27,12 @@ Scotia, built from HRM open data. It replaces the older
   nothing is double-counted; both definitions are labelled on the page. Points are classic
   severity circles (cyan property-damage, orange injury, red fatal),
   sized by zoom with harm drawn on top. A "Tap map" toggle switches
-  between selecting the nearest intersection (phone default) and tapping
-  a collision dot for its details (desktop default; the circle fades in
-  that mode). The circle-radius slider sits above the map.
+  between Area — tap to place your own circle anywhere, drag its centre
+  to move it, panel counts it as a custom area (phone default) — and
+  Single crash, tapping one dot for its details (desktop default; the
+  circle fades in that mode). Ranked intersection profiles come from the
+  table, search, or markers. Cursors match: crosshair for Area, pointer
+  for Single crash; dragging the map pans in both modes. The circle-radius slider sits above the map.
 - **Map layers** — every filtered collision as a point (fatal/injury never
   sampled out, clickable for details), a severity-weighted harm heat layer,
   and top-60 high-injury intersection markers.

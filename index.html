@@ -20,7 +20,7 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261226f">
+  <link rel="stylesheet" href="css/app.css?v=20261226h">
 </head>
 <body>
   <header class="hero">
@@ -59,8 +59,8 @@
         <span class="filter-note" id="filter-note"></span>
         <div class="segmented tap-mode" role="group" aria-label="Map tap mode">
           <span class="tap-mode-label">Tap map:</span>
-          <button data-tap="intersection">Intersection</button>
-          <button data-tap="collision">Collision</button>
+          <button data-tap="intersection" title="Tap to place your own circle; drag its centre to move it">Area</button>
+          <button data-tap="collision" title="Tap a dot to see that single crash">Single crash</button>
         </div>
         <label class="radius-control">Circle
           <input type="range" id="radius" min="50" max="300" step="25" value="100" aria-label="Circle radius in metres">
@@ -150,6 +150,6 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261226f"></script>
+  <script src="js/app.js?v=20261226h"></script>
 </body>
 </html>

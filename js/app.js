@@ -169,7 +169,7 @@ const CanvasLayer = L.Layer.extend({
 const canvasLayer = new CanvasLayer();
 
 /* ---------- selected intersection highlight ---------- */
-let highlight = null, profileCircle = null, circleLabel = null;
+let highlight = null, profileCircle = null, circleLabel = null, draggingCentre = false;
 function drawHighlight() {
   if (!state.selected) return;
   const ll = [state.selected.lat, state.selected.lon];
@@ -187,9 +187,28 @@ function drawHighlight() {
   else circleLabel = L.marker(labelLl, { interactive: false,
     icon: L.divIcon({ className: "", html: `<div class="circle-label">${state.radius} m</div>`,
       iconSize: [44, 14], iconAnchor: [22, 14] }) }).addTo(map);
-  if (highlight) highlight.setLatLng(ll);
-  else highlight = L.circleMarker(ll, { radius: 3.5, color: "#ffffff", weight: 1.5,
-    fillColor: "#2dd4bf", fillOpacity: 1, renderer: L.svg() }).addTo(map);
+  if (highlight) { if (!draggingCentre) highlight.setLatLng(ll); }
+  else {
+    highlight = L.marker(ll, { draggable: true, keyboard: false,
+      icon: L.divIcon({ className: "", html: '<div class="centre-handle" title="Drag to move the circle"></div>',
+        iconSize: [36, 36], iconAnchor: [18, 18] }) }).addTo(map);
+    highlight.on("dragstart", () => { draggingCentre = true; });
+    highlight.on("drag", (e) => {
+      const c = e.target.getLatLng();
+      state.selected = { custom: true, name: "Custom area", lat: c.lat, lon: c.lng };
+      state.selectedId = null;
+      drawHighlight();
+    });
+    highlight.on("dragend", () => {
+      draggingCentre = false;
+      updatePanel(); canvasLayer.draw(); syncUrl();
+    });
+  }
+}
+function selectCustomArea(lat, lon) {
+  state.selected = { custom: true, name: "Custom area", lat, lon };
+  state.selectedId = null;
+  drawHighlight(); updatePanel(); canvasLayer.draw(); syncUrl();
 }
 function selectIntersection(x, { zoom = false, scroll = false } = {}) {
   state.selected = x; state.selectedId = x.id;
@@ -240,8 +259,12 @@ function updatePanel() {
   const [a, b] = yearBounds();
   const [cy0, cy1] = state.data.headlines.completeYears;
   $("#panel-title").textContent = sel.name;
-  $("#panel-sub").textContent =
-    `Ranked #${fmt.format(sel.rank)} of ${fmt.format(state.data.searchIntersections.length)} intersections ` +
+  $("#panel-sub").textContent = sel.custom
+    ? `Your own circle: every collision within ${state.radius} m of where you placed it, ` +
+      `${a}–${b}${state.data.meta.partialYear === b ? " (partial year)" : ""}, filters applied. ` +
+      `Drag the centre dot to move it, or pick a ranked intersection from the table or search ` +
+      `for a named profile. Bars compare with Halifax overall in the same years (white tick).`
+    : `Ranked #${fmt.format(sel.rank)} of ${fmt.format(state.data.searchIntersections.length)} intersections ` +
     `by assigned fatal + injury collisions (nearest intersection within ${state.data.meta.snapRadiusM} m, ` +
     `${cy0}–${cy1}) — that is the table's definition, with no double-counting. ` +
     `This panel instead counts every collision within ${state.radius} m of the intersection ` +
@@ -500,7 +523,7 @@ function renderLegend() {
       <span><i class="swatch-dot fatal-dot"></i>Collision with a fatality</span>
       <span><i class="swatch-dot injury-dot"></i>Collision with injury</span>
       <span><i class="swatch-dot pdo-dot"></i>Property damage only</span>
-      <span>Tap map: Intersection mode selects the nearest intersection; Collision mode shows a dot's details. White-outlined dots are inside the circle and counted in the panel.</span>`;
+      <span>Tap map: Area places your own circle (drag its centre to move it); Single crash shows one dot's details. Ranked intersections: table, search, or markers. White-outlined dots are inside the circle and counted in the panel.</span>`;
   } else if (state.layer === "heat") {
     el.innerHTML = `<span><i class="heat-grad"></i>Harm density (fatal weighted most, then injury, then property-damage)</span>
       <span>Heat shows concentration, not risk per trip.</span>`;
@@ -548,14 +571,9 @@ map.on("click", (e) => {
   if (!state.data) return;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   if (state.tapMode === "intersection") {
-    // Tap anywhere: select the nearest named intersection (generous radius
-    // on touch, where precise tapping is hard).
-    let near = null, nearD = coarse ? 300 : 150;
-    for (const x of state.data.searchIntersections) {
-      const d = distM(e.latlng.lat, e.latlng.lng, x.lat, x.lon);
-      if (d < nearD) { nearD = d; near = x; }
-    }
-    if (near) selectIntersection(near);
+    // Area mode: place your own circle where you tap. Ranked intersections
+    // come from the table, search, or markers — not from map taps.
+    selectCustomArea(e.latlng.lat, e.latlng.lng);
     return;
   }
   // Collision mode: nearest filtered point within a finger-friendly
@@ -583,6 +601,8 @@ function syncUrl() {
   urlTimer = setTimeout(() => {
     const p = new URLSearchParams();
     if (state.selectedId !== null) p.set("inter", state.selectedId);
+    else if (state.selected && state.selected.custom)
+      p.set("area", state.selected.lat.toFixed(5) + "," + state.selected.lon.toFixed(5));
     if (state.radius !== 100) p.set("r", state.radius);
     p.set("layer", state.layer); p.set("years", state.yearRange);
     const f = (state.filters.harmOnly ? "h" : "") + (state.filters.ped ? "p" : "") +
@@ -599,6 +619,9 @@ document.querySelectorAll("[data-layer]").forEach((b) =>
 function renderTapMode() {
   document.querySelectorAll("[data-tap]").forEach((b) =>
     b.classList.toggle("active", b.dataset.tap === state.tapMode));
+  const el = map.getContainer();
+  el.classList.toggle("tap-intersection", state.tapMode === "intersection");
+  el.classList.toggle("tap-collision", state.tapMode === "collision");
 }
 document.querySelectorAll("[data-tap]").forEach((b) =>
   b.addEventListener("click", () => {
@@ -666,9 +689,15 @@ document.addEventListener("click", (e) => {
       `<option value="${v}" ${v === state.yearRange ? "selected" : ""}>${label}</option>`).join("");
     renderStatic();
     computeFiltered();
-    const initial = data.searchIntersections.find((x) => x.id === state.selectedId)
-      || data.topIntersections[0];
-    state.selected = initial; state.selectedId = initial.id;
+    const areaParam = (params.get("area") || "").split(",").map(Number);
+    if (areaParam.length === 2 && areaParam.every(Number.isFinite)) {
+      state.selected = { custom: true, name: "Custom area", lat: areaParam[0], lon: areaParam[1] };
+      state.selectedId = null;
+    } else {
+      const initial = data.searchIntersections.find((x) => x.id === state.selectedId)
+        || data.topIntersections[0];
+      state.selected = initial; state.selectedId = initial.id;
+    }
     drawHighlight();
     setLayer(state.layer);
     updatePanel();
