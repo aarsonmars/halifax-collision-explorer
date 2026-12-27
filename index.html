@@ -20,7 +20,7 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261226a">
+  <link rel="stylesheet" href="css/app.css?v=20261226f">
 </head>
 <body>
   <header class="hero">
@@ -32,8 +32,6 @@
     <div class="feed-card" id="feed-card">Loading collision data…</div>
   </header>
 
-  <section class="findings" id="findings" aria-label="Headline findings"></section>
-
   <main class="layout" style="margin-top:1rem">
     <section class="map-card">
       <div class="controls">
@@ -43,13 +41,9 @@
           <button data-layer="intersections">High-injury intersections</button>
         </div>
         <div class="search-box">
-          <input id="search" type="search" placeholder="Search intersection or street…" autocomplete="off" aria-label="Search intersection or street">
+          <input id="search" type="search" placeholder="Search intersection…" autocomplete="off" aria-label="Search intersection or street">
           <div class="search-results" id="search-results" hidden></div>
         </div>
-        <label class="radius-control">Circle
-          <input type="range" id="radius" min="200" max="5000" step="100" value="1500">
-          <span id="radius-value">1.5 km</span>
-        </label>
       </div>
       <div class="controls" style="border-top:0">
         <div class="toggle-group" aria-label="Filters">
@@ -63,19 +57,33 @@
           <select id="year-range" aria-label="Year range"></select>
         </label>
         <span class="filter-note" id="filter-note"></span>
+        <div class="segmented tap-mode" role="group" aria-label="Map tap mode">
+          <span class="tap-mode-label">Tap map:</span>
+          <button data-tap="intersection">Intersection</button>
+          <button data-tap="collision">Collision</button>
+        </div>
+        <label class="radius-control">Circle
+          <input type="range" id="radius" min="50" max="300" step="25" value="100" aria-label="Circle radius in metres">
+          <strong id="radius-value">100 m</strong>
+        </label>
       </div>
       <div id="map"></div>
       <div class="legend" id="legend"></div>
     </section>
 
     <aside class="panel" id="panel">
-      <h2 id="panel-title">Inside the circle</h2>
-      <p class="muted" id="panel-sub">Drag the circle centre, click the map, or search a place. Bars compare this area with Halifax overall (white tick).</p>
+      <h2 id="panel-title">Intersection profile</h2>
+      <p class="muted" id="panel-sub">Click a row in the high-injury table, a marker, or search an intersection. The panel counts every collision inside the circle; bars compare with Halifax overall (white tick).</p>
       <div class="stat-grid" id="panel-stats"></div>
       <div id="panel-compare"></div>
+      <div id="panel-trend"></div>
+      <div id="panel-types"></div>
       <p class="note" id="panel-note"></p>
     </aside>
   </main>
+
+  <section class="findings" id="findings" aria-label="Headline findings"></section>
+
 
   <section class="card" id="intersections-card">
     <h2>High-injury intersections</h2>
@@ -142,6 +150,6 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261226a"></script>
+  <script src="js/app.js?v=20261226f"></script>
 </body>
 </html>

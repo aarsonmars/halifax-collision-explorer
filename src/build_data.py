@@ -203,9 +203,10 @@ def main():
                 a["fatal"] += 1
     ranked = sorted(inter_agg.items(), key=lambda kv: (-kv[1]["harm"], -kv[1]["fatal"], -kv[1]["total"]))
     top_intersections = []
-    for idx, a in ranked[:60]:
+    for rank, (idx, a) in enumerate(ranked[:60], 1):
         p = inters[idx]
         top_intersections.append({
+            "id": idx, "rank": rank,
             "name": p["name"], "lat": p["lat"], "lon": p["lon"],
             "total": a["total"], "harm": a["harm"], "fatal": a["fatal"],
             "vulnHarm": a["vuln_harm"],
@@ -213,11 +214,14 @@ def main():
         })
     # Search index: intersections with any harm + all named intersections is
     # large; ship intersections that have >=1 snapped collision, plus streets.
+    rank_of = {idx: r for r, (idx, a) in enumerate(ranked, 1)}
     search_inters = []
     for idx, a in inter_agg.items():
         if a["total"] > 0:
             p = inters[idx]
-            search_inters.append({"name": p["name"], "lat": p["lat"], "lon": p["lon"], "harm": a["harm"]})
+            search_inters.append({"id": idx, "rank": rank_of[idx], "name": p["name"],
+                                  "lat": p["lat"], "lon": p["lon"],
+                                  "total": a["total"], "harm": a["harm"]})
     search_inters.sort(key=lambda x: -x["harm"])
 
     # --- corridors ---
@@ -271,7 +275,7 @@ def main():
         "snappedHarmShare": round(snapped_harm / len(comp_harm), 4),
         "darkHarmShare": round(sum(1 for c in comp_harm if c["flags"] & FLAG["dark"]) / len(comp_harm), 4),
     }
-    # baselines for circle comparison (complete years, all HRM)
+    # baselines for profile comparison (complete years, all HRM)
     def share(rows, pred):
         return round(sum(1 for c in rows if pred(c)) / len(rows), 4) if rows else 0
     baselines = {
@@ -342,6 +346,7 @@ def main():
         cols["weather"].append(enc_weather.encode(c["weather"]))
         cols["light"].append(enc_light.encode(c["light"]))
         cols["road"].append(enc_road.encode(c["road1"] + (" / " + c["road2"] if c["road2"] else "")))
+        cols["inter"].append(c["inter"])  # snapped intersection id, -1 = none within 50 m
 
     data = {
         "meta": {

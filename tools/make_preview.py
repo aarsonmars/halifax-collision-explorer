@@ -3,7 +3,7 @@
 Basemap tiles still load from Esri (needs internet), like the other
 explorers' previews. Run after build_data.py: python3 tools/make_preview.py
 """
-import json
+import json, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,13 +17,13 @@ def main():
     data = (ROOT / "data/processed/app-data.json").read_text()
     html = html.replace('<link rel="stylesheet" href="vendor/leaflet.css">',
                         f"<style>{leaflet_css}</style>")
-    html = html.replace('<link rel="stylesheet" href="css/app.css?v=20261226a">',
-                        f"<style>{app_css}</style>")
+    html = re.sub(r'<link rel="stylesheet" href="css/app\.css[^"]*">',
+                  lambda m: f"<style>{app_css}</style>", html)
     html = html.replace('<script src="vendor/leaflet.js"></script>',
                         f"<script>{leaflet_js}</script>")
-    html = html.replace('<script src="js/app.js?v=20261226a"></script>',
-                        f"<script>window.__COLLISION_DATA__={data};</script>\n"
-                        f"<script>{app_js}</script>")
+    html = re.sub(r'<script src="js/app\.js[^"]*"></script>',
+                  lambda m: f"<script>window.__COLLISION_DATA__={data};</script>\n"
+                            f"<script>{app_js}</script>", html)
     out = ROOT / "preview.html"
     out.write_text(html)
     print(f"wrote {out} ({out.stat().st_size/1e6:.2f} MB)")

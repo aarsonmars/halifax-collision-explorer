@@ -163,6 +163,20 @@ check("coordinates within HRM bounds",
       all(44.2 < la / 100000 < 45.4 for la in C["lat"]) and
       all(-64.3 < lo / 100000 < -62.0 for lo in C["lon"]))
 
+print("== intersection profile data ==")
+check("inter array length", len(C["inter"]) == len(C["lat"]))
+top1 = app["topIntersections"][0]
+idx1 = [i for i in range(len(C["lat"])) if C["inter"][i] == top1["id"]
+        and cy[0] <= C["ymd"][i] // 10000 <= cy[-1]]
+check("profile #1 total matches ranking", len(idx1) == top1["total"],
+      f"{len(idx1)} vs {top1['total']}")
+check("profile #1 harm matches ranking",
+      sum(1 for i in idx1 if C["flags"][i] & 3) == top1["harm"])
+check("search intersections have id/rank/total",
+      all("id" in s and "rank" in s and "total" in s for s in app["searchIntersections"]))
+check("snapped count matches sensitivity",
+      sum(1 for v in C["inter"] if v >= 0) == app["meta"]["snapSensitivity"]["50"])
+
 print("== vehicle / pedestrian joins ==")
 if app.get("vehicleFactors"):
     veh = json.loads((ROOT / "data/raw/involved_vehicle.json").read_text())["rows"]

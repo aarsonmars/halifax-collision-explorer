@@ -14,12 +14,19 @@ Scotia, built from HRM open data. It replaces the older
   year excluded and labelled).
 - **High-injury intersections** — collisions snapped to the nearest named
   street intersection within 50 m, ranked by fatal + injury collisions,
-  with per-year trend sparklines. Click a row to zoom.
+  with per-year trend sparklines. Click a row for its profile.
 - **High-injury corridors** — streets ranked by fatal + injury collisions
   recorded on them (not length/volume adjusted; labelled as such).
-- **Circle explorer** — drag a circle anywhere; area shares (injury,
-  pedestrian, cyclist, impaired, dark, intersection-related) are compared
-  with the Halifax-wide baseline for the same years.
+- **Intersection profile** — click a table row, marker, or search result
+  to zoom to an intersection; the panel counts every collision inside a
+  circle around it (default 100 m, adjustable 50–300 m, counted dots
+  white-outlined): harm trend by year, top collision types, and shares
+  (injury, pedestrian, cyclist, impaired, distracted, dark) with counts,
+  compared with the Halifax-wide baseline. The ranking table instead
+  assigns each collision to its nearest intersection within 50 m, so
+  nothing is double-counted; both definitions are labelled on the page. Points are classic
+  severity circles (cyan property-damage, orange injury, red fatal),
+  sized by zoom with harm drawn on top.
 - **Map layers** — every filtered collision as a point (fatal/injury never
   sampled out, clickable for details), a severity-weighted harm heat layer,
   and top-60 high-injury intersection markers.

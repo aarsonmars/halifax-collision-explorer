@@ -41,6 +41,24 @@ with sync_playwright() as p:
           page.locator("#filter-note").inner_text())
     check("top-20 table rows", page.locator("#intersections-table tbody tr").count() == 20)
     check("panel stats render", "fatal + injury" in page.locator("#panel").inner_text())
+    check("findings below map", page.evaluate("document.querySelector('#findings').getBoundingClientRect().top + scrollY > document.querySelector('main.layout').getBoundingClientRect().bottom + scrollY - 5"))
+    check("profile defaults to #1 Armdale", "Armdale" in page.locator("#panel-title").inner_text()
+          and "Ranked #1" in page.locator("#panel-sub").inner_text(), page.locator("#panel-title").inner_text())
+    check("profile counts 100m circle", "641" in page.locator("#panel-stats").inner_text()
+          and "57" in page.locator("#panel-stats").inner_text(), page.locator("#panel-stats").inner_text())
+    check("radius default 100m", page.locator("#radius").input_value() == "100")
+    check("panel explains two definitions", "nearest intersection" in page.locator("#panel-sub").inner_text()
+          and "within 100 m" in page.locator("#panel-sub").inner_text(), page.locator("#panel-sub").inner_text()[:200])
+    check("counts beside percentages", "(" in page.locator("#panel-compare").inner_text() and ") vs" in page.locator("#panel-compare").inner_text(), page.locator("#panel-compare").inner_text()[:200])
+    check("profile trend bars", page.locator("#panel-trend .trend-col").count() == 8)
+    check("profile top types", page.locator("#panel-types li").count() == 4,
+          page.locator("#panel-types").inner_text()[:200])
+    check("legend severity colours", "Property damage only" in page.locator("#legend").inner_text())
+    page.goto(BASE + "?inter=4244&r=50", wait_until="networkidle")
+    page.wait_for_selector("#findings .finding"); page.wait_for_timeout(1200)
+    check("small-numbers warning", "Small numbers" in page.locator("#panel-note").inner_text(), page.locator("#panel-note").inner_text())
+    page.goto(BASE, wait_until="networkidle")
+    page.wait_for_selector("#findings .finding"); page.wait_for_timeout(1500)
     tile_url = ("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
                 "World_Dark_Gray_Base/MapServer/tile/13/3015/2418")
     req = urllib.request.Request(tile_url, headers={"User-Agent": "Mozilla/5.0"})
@@ -51,6 +69,15 @@ with sync_playwright() as p:
     page.locator("#intersections-card").scroll_into_view_if_needed()
     page.wait_for_timeout(600)
     page.screenshot(path=str(SHOTS / "desktop-intersections.png"))
+
+    # Table row click selects profile
+    page.evaluate("window.scrollTo(0,0)")
+    page.locator("#intersections-table tbody tr").nth(1).click()
+    page.wait_for_timeout(900)
+    check("table row selects profile", "Ranked #2" in page.locator("#panel-sub").inner_text(),
+          page.locator("#panel-sub").inner_text()[:160])
+    page.goto(BASE, wait_until="networkidle")
+    page.wait_for_selector("#findings .finding"); page.wait_for_timeout(1200)
 
     # Layer switching
     page.evaluate("window.scrollTo(0,0)")
@@ -84,20 +111,24 @@ with sync_playwright() as p:
     check("search results", page.locator("#search-results button").count() > 0)
     page.locator("#search-results button").first.click()
     page.wait_for_timeout(800)
-    check("search moves circle / URL", "lat=44.6" in page.url, page.url)
+    check("search selects profile / URL", "inter=" in page.url
+          and "Armdale" in page.locator("#panel-title").inner_text(), page.url)
 
     # URL state reload
     url = page.url
     page.goto(url, wait_until="networkidle")
     page.wait_for_selector("#findings .finding")
-    check("URL state reload keeps search centre", "Armdale" in page.locator("#search").input_value()
-          or "lat=" in page.url, page.url)
+    check("URL state reload keeps profile", "Armdale" in page.locator("#panel-title").inner_text(), page.url)
 
-    # Map click popup or circle move (click centre of map)
+    # Map click popup or nearest-intersection select (click centre of map)
     box = page.locator("#map").bounding_box()
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     page.wait_for_timeout(600)
     check("map click no crash", True)
+    check("tap mode toggle", page.locator("[data-tap]").count() == 2)
+    page.click("button[data-tap='intersection']")
+    page.wait_for_timeout(300)
+    check("tap mode switches", "active" in (page.locator("button[data-tap='intersection']").get_attribute("class") or ""))
 
     # Phone
     phone = browser.new_page(viewport={"width": 390, "height": 844})
