@@ -1,6 +1,6 @@
-# Publish checklist — Halifax Collision Explorer (do after Sagar approves preview)
+# Publish checklist — Halifax Collision Explorer
 
-Nothing here is executed yet. Local build only until approval.
+DONE 2026-12-26: published and verified live (see README Status). Kept as the record of the publish plan and CV/LinkedIn draft text.
 
 ## Recommendation: new repo + Netlify proxy (like the other explorers)
 
