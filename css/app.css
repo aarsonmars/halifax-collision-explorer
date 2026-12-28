@@ -292,3 +292,51 @@ table.rank tbody tr:hover { background:#1a2637; }
   cursor:pointer; font:inherit; }
 .year-slider-label { opacity:.8; }
 #year-value { min-width:86px; }
+
+/* Year slider: plain track, no filled portion — a single year is a dot,
+   not a range from the first year. */
+.year-slider input[type=range] { -webkit-appearance:none; appearance:none;
+  background:transparent; }
+.year-slider input[type=range]::-webkit-slider-runnable-track { height:4px;
+  border-radius:2px; background:transparent; }
+.year-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance:none;
+  width:18px; height:18px; border-radius:50%; margin-top:-7px;
+  background:#2dd4bf; border:2px solid #0b1220; cursor:pointer; }
+.year-slider input[type=range]::-moz-range-track { height:4px; border-radius:2px;
+  background:transparent; }
+.year-slider input[type=range]::-moz-range-progress { background:#2a3a5c; }
+.year-slider input[type=range]::-moz-range-thumb { width:14px; height:14px;
+  border-radius:50%; background:#2dd4bf; border:2px solid #0b1220; cursor:pointer; }
+
+/* Controls grouped by job: layer+search / year / filter chips;
+   tap mode + circle float on the map. */
+.map-wrap { position:relative; }
+.map-floating { position:absolute; top:10px; right:10px; z-index:800;
+  display:flex; flex-direction:column; gap:8px; align-items:flex-end;
+  background:rgba(13,20,36,.88); border:1px solid var(--border, #22304a);
+  border-radius:12px; padding:8px 10px; }
+.map-floating .radius-control { display:flex; align-items:center; gap:8px; }
+.map-floating .radius-control input { width:110px; }
+.chips-row { padding-top:6px; padding-bottom:10px; }
+.toggle.chip { display:inline-flex; align-items:center; min-height:36px;
+  padding:4px 14px; border-radius:999px; cursor:pointer; user-select:none;
+  border:1px solid var(--border, #2a3a5c); background:var(--surface, #16213a); }
+.toggle.chip input { position:absolute; opacity:0; pointer-events:none; }
+.toggle.chip:has(input:checked) { background:#2dd4bf; color:#06251f;
+  border-color:#2dd4bf; font-weight:600; }
+.toggle.chip:has(input:focus-visible) { outline:2px solid #2dd4bf; outline-offset:2px; }
+.year-slider select { min-height:36px; border-radius:8px; font:inherit;
+  background:var(--surface, #16213a); color:inherit;
+  border:1px solid var(--border, #2a3a5c); padding:4px 8px; }
+@media (max-width:640px) {
+  .map-floating { top:auto; bottom:10px; right:10px; }
+  .year-slider .filter-note { flex-basis:100%; }
+}
+@media (max-width:640px) {
+  .controls { flex-wrap:wrap; }
+  .control-group { flex-wrap:wrap; max-width:100%; }
+  .control-group button { padding:6px 10px; font-size:.85rem; }
+  .search-box { flex:1 1 100%; }
+  .search-box input { width:100%; box-sizing:border-box; }
+}
+.toggle-group { display:flex; flex-wrap:wrap; gap:8px; }

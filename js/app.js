@@ -206,11 +206,13 @@ function drawHighlight() {
   }
 }
 function selectCustomArea(lat, lon) {
+  clearCommunity();
   state.selected = { custom: true, name: "Custom area", lat, lon };
   state.selectedId = null;
   drawHighlight(); updatePanel(); canvasLayer.draw(); syncUrl();
 }
 function selectIntersection(x, { zoom = false, scroll = false } = {}) {
+  clearCommunity();
   state.selected = x; state.selectedId = x.id;
   drawHighlight(); updatePanel(); syncUrl();
   if (zoom) map.setView([x.lat, x.lon], 16);
@@ -220,6 +222,40 @@ function distM(lat1, lon1, lat2, lon2) {
   const dLat = (lat2 - lat1) * 111320;
   const dLon = (lon2 - lon1) * 111320 * Math.cos(lat1 * Math.PI / 180);
   return Math.hypot(dLat, dLon);
+}
+
+/* Official HRM community boundaries (simplified polygons). */
+let communityLayer = null;
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)
+      inside = !inside;
+  }
+  return inside;
+}
+function inCommunity(lon, lat, feature) {
+  const g = feature.geometry;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  return polys.some((poly) => pointInRing(lon, lat, poly[0]) &&
+    !poly.slice(1).some((hole) => pointInRing(lon, lat, hole)));
+}
+function clearCommunity() {
+  state.community = null;
+  if (communityLayer) { map.removeLayer(communityLayer); communityLayer = null; }
+}
+function selectCommunity(feature) {
+  clearCommunity();
+  state.community = feature;
+  state.selected = null; state.selectedId = null;
+  if (profileCircle) { map.removeLayer(profileCircle); profileCircle = null; }
+  if (circleLabel) { map.removeLayer(circleLabel); circleLabel = null; }
+  if (highlight) { map.removeLayer(highlight); highlight = null; }
+  communityLayer = L.geoJSON(feature, { style: { color: "#2dd4bf", weight: 2,
+    fillColor: "#2dd4bf", fillOpacity: 0.08 } }).addTo(map);
+  map.fitBounds(communityLayer.getBounds(), { padding: [20, 20] });
+  updatePanel(); canvasLayer.draw(); syncUrl();
 }
 
 /* ---------- panel: intersection profile vs HRM baseline ---------- */
@@ -251,15 +287,30 @@ function baselineStats() {
   return statsFor(idx);
 }
 function updatePanel() {
-  if (!state.selected) return;
   const sel = state.selected;
-  const mine = state.filtered.filter((i) =>
-    distM(sel.lat, sel.lon, C().lat[i] / 100000, C().lon[i] / 100000) <= state.radius);
+  const comm = state.community;
+  const overview = !sel && !comm;
+  const mine = comm ? state.filtered.filter((i) =>
+      inCommunity(C().lon[i] / 100000, C().lat[i] / 100000, comm))
+    : overview ? state.filtered : state.filtered.filter((i) =>
+      distM(sel.lat, sel.lon, C().lat[i] / 100000, C().lon[i] / 100000) <= state.radius);
   const s = statsFor(mine), base = baselineStats();
   const [a, b] = yearBounds();
   const [cy0, cy1] = state.data.headlines.completeYears;
-  $("#panel-title").textContent = sel.name;
-  $("#panel-sub").textContent = sel.custom
+  const commName = comm ? comm.properties.GSA_NAME.toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase()) : null;
+  $("#panel-title").textContent = comm ? commName : overview ? "Halifax overall" : sel.name;
+  $("#panel-sub").textContent = comm
+    ? `Official HRM community boundary for ${commName}, highlighted on the map. ` +
+      `Counts every collision inside the boundary, ${a}–${b}` +
+      `${state.data.meta.partialYear === b ? " (partial year)" : ""}, filters applied. ` +
+      `Bars compare with Halifax overall in the same years (white tick).`
+    : overview
+    ? `Everything on the map right now: all of Halifax, ${a}–${b}` +
+      `${state.data.meta.partialYear === b ? " (partial year)" : ""}, filters applied. ` +
+      `Tap the map in Area mode to place your own circle, or pick a ranked intersection ` +
+      `from the table or search for a named profile.`
+    : sel.custom
     ? `Your own circle: every collision within ${state.radius} m of where you placed it, ` +
       `${a}–${b}${state.data.meta.partialYear === b ? " (partial year)" : ""}, filters applied. ` +
       `Drag the centre dot to move it, or pick a ranked intersection from the table or search ` +
@@ -275,7 +326,7 @@ function updatePanel() {
     <div class="stat"><strong>${fmt.format(s.total)}</strong><span>collisions</span></div>
     <div class="stat"><strong style="color:var(--injury)">${fmt.format(s.harm)}</strong><span>fatal + injury collisions</span></div>
     <div class="stat"><strong style="color:var(--fatal)">${fmt.format(s.fatal)}</strong><span>collisions with a fatality</span></div>
-    <div class="stat"><strong>${pct(s.harmShare)}</strong><span>caused injury or death (HRM ${pct(base.harmShare)})</span></div>`;
+    <div class="stat"><strong>${pct(s.harmShare)}</strong><span>caused injury or death${overview ? "" : ` (HRM ${pct(base.harmShare)})`}</span></div>`;
   const rows = [
     ["Injury/death share", s.harm, s.harmShare, base.harmShare],
     ["Pedestrian share", s.ped, s.pedShare, base.pedShare],
@@ -291,7 +342,7 @@ function updatePanel() {
         <div class="compare-fill" style="width:${(v / max * 100).toFixed(1)}%"></div>
         <div class="compare-base" style="left:${(bv / max * 100).toFixed(1)}%"></div>
       </div>
-      <span class="compare-val"><strong>${pct(v)}</strong> (${fmt.format(count)}) vs ${pct(bv)}</span></div>`;
+      <span class="compare-val"><strong>${pct(v)}</strong> (${fmt.format(count)})${overview ? "" : ` vs ${pct(bv)}`}</span></div>`;
   }).join("");
   // Harm trend by year (same filters/years as the panel).
   const years = [];
@@ -313,11 +364,15 @@ function updatePanel() {
   }
   const types = [...byType.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4);
   $("#panel-types").innerHTML = types.length ? `
-    <div class="panel-section"><h3>How people are getting hurt here</h3>
+    <div class="panel-section"><h3>How people are getting hurt ${overview ? "in Halifax" : comm ? "in " + commName : "here"}</h3>
     <ol>${types.map(([name, n]) => `<li>${name} <span class="place-counts">— ${fmt.format(n)} of ${fmt.format(s.harm)} fatal + injury (${pct(n / Math.max(s.harm, 1), 0)})</span></li>`).join("")}</ol></div>` : "";
   const note = $("#panel-note");
   note.className = s.total < 30 ? "note panel-warning" : "note";
-  note.textContent = s.total === 0
+  note.textContent = comm
+    ? "Boundary is HRM's official community boundary (simplified for display); a few collisions near the edge may fall either side. Counts are not adjusted for population or traffic volume."
+    : overview
+    ? "Counts are police-reported collisions, not people: the open data has no person-count or serious-injury field, so harm here means collisions with an injury or a fatality. Injury coding changed in 2022 and 2024, so year-to-year harm counts are not perfectly comparable."
+    : s.total === 0
     ? "No collisions match the current filters and years inside this circle."
     : s.total < 30
     ? `Small numbers — only ${fmt.format(s.total)} collisions match inside this circle, so shares will jump around. Widen the radius or years, or clear filters, before drawing conclusions.`
@@ -350,7 +405,7 @@ function renderIntersections() {
     `(regression to the mean applies).`;
   const tbody = $("#intersections-table tbody");
   tbody.innerHTML = d.topIntersections.slice(0, 20).map((t, i) => `
-    <tr data-i="${i}" tabindex="0">
+    <tr data-i="${i}" tabindex="0" title="Click to view on the map and see details">
       <td><span class="rank-num">${i + 1}</span>${t.name}</td>
       <td><strong>${t.harm}</strong></td>
       <td>${t.fatal ? `<span class="chip fatal">${t.fatal} fatal</span>` : "0"}</td>
@@ -658,9 +713,21 @@ function syncYearSlider() {
   const slider = $("#year"), label = $("#year-value");
   if (a === b) {
     slider.value = a;
+    slider.style.background = "linear-gradient(#2a3a5c, #2a3a5c)";
+    slider.style.backgroundSize = "100% 4px";
+    slider.style.backgroundRepeat = "no-repeat";
+    slider.style.backgroundPosition = "center";
     label.textContent = a + (a === state.data.meta.partialYear ? " (partial)" : "");
   } else {
     slider.value = b;
+    const years = state.data.meta.years;
+    const span = years[years.length - 1] - years[0];
+    const p1 = (a - years[0]) / span * 100, p2 = (b - years[0]) / span * 100;
+    slider.style.background =
+      `linear-gradient(to right, transparent ${p1}%, #2dd4bf ${p1}%, #2dd4bf ${p2}%, transparent ${p2}%), linear-gradient(#2a3a5c, #2a3a5c)`;
+    slider.style.backgroundSize = "100% 4px";
+    slider.style.backgroundRepeat = "no-repeat";
+    slider.style.backgroundPosition = "center";
     label.textContent = `${a}–${b}`;
   }
 }
@@ -696,15 +763,55 @@ $("#year-play").addEventListener("click", () => {
 
 /* Search: local intersection index (no external geocoder). */
 const searchInput = $("#search"), searchResults = $("#search-results");
+/* Curated neighbourhoods/communities: people search "Bedford", not a
+   cross-street. Selecting one flies there and drops a 1 km custom area. */
+const PLACES = [
+  ["Downtown Halifax", 44.6488, -63.5752], ["North End Halifax", 44.6620, -63.5950],
+  ["South End Halifax", 44.6300, -63.5800], ["West End Halifax", 44.6450, -63.6050],
+  ["Fairview", 44.6600, -63.6300], ["Clayton Park", 44.6600, -63.6600],
+  ["Spryfield", 44.6100, -63.6200], ["Armdale", 44.6400, -63.6200],
+  ["Bedford", 44.7320, -63.6600], ["West Bedford", 44.7200, -63.7000],
+  ["Lower Sackville", 44.7800, -63.6800], ["Middle Sackville", 44.8000, -63.6900],
+  ["Upper Sackville", 44.8300, -63.7000], ["Fall River", 44.8200, -63.6100],
+  ["Hammonds Plains", 44.7400, -63.7600], ["Timberlea", 44.6500, -63.7200],
+  ["Tantallon", 44.6700, -63.8600], ["Dartmouth", 44.6800, -63.5600],
+  ["Downtown Dartmouth", 44.6650, -63.5650], ["Cole Harbour", 44.6600, -63.4900],
+  ["Eastern Passage", 44.6100, -63.4900], ["Woodside", 44.6300, -63.5300],
+  ["Burnside", 44.7100, -63.5900], ["Windsor Junction", 44.8000, -63.6200],
+  ["Musquodoboit Harbour", 44.7900, -63.1500], ["Sheet Harbour", 44.9200, -62.5300],
+];
 searchInput.addEventListener("input", () => {
   const q = searchInput.value.trim().toLowerCase();
   if (q.length < 3 || !state.data) { searchResults.hidden = true; return; }
+  const placeHits = PLACES.filter(([name]) => name.toLowerCase().includes(q)).slice(0, 3);
   const hits = state.data.searchIntersections
-    .filter((x) => x.name.toLowerCase().includes(q)).slice(0, 8);
-  searchResults.innerHTML = hits.length
-    ? hits.map((x, i) => `<button data-i="${i}">${x.name} <span class="muted">(${x.harm} harm)</span></button>`).join("")
-    : `<button disabled>No intersection match</button>`;
+    .filter((x) => x.name.toLowerCase().includes(q)).slice(0, 8 - placeHits.length);
+  searchResults.innerHTML = (placeHits.length || hits.length)
+    ? placeHits.map(([name], i) =>
+        `<button data-place="${i}">${name} <span class="muted">(area)</span></button>`).join("")
+      + hits.map((x, i) => `<button data-i="${i}">${x.name} <span class="muted">(${x.harm} harm)</span></button>`).join("")
+    : `<button disabled>No match</button>`;
   searchResults.hidden = false;
+  searchResults.querySelectorAll("button[data-place]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const [name, lat, lon] = placeHits[+b.dataset.place];
+      const feature = (state.communities || []).find((f) =>
+        f.properties.GSA_NAME === name.toUpperCase());
+      if (feature) {
+        selectCommunity(feature);
+        searchResults.hidden = true; searchInput.value = name;
+        return;
+      }
+      clearCommunity();
+      state.radius = 1000;
+      $("#radius").value = 1000;
+      $("#radius-value").textContent = "1 km";
+      state.selected = { custom: true, name: name + " area", lat, lon };
+      state.selectedId = null;
+      drawHighlight(); updatePanel(); canvasLayer.draw(); syncUrl();
+      map.setView([lat, lon], 13);
+      searchResults.hidden = true; searchInput.value = name;
+    }));
   searchResults.querySelectorAll("button[data-i]").forEach((b) =>
     b.addEventListener("click", () => {
       const x = hits[+b.dataset.i];
@@ -723,6 +830,9 @@ document.addEventListener("click", (e) => {
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }))
   .then((data) => {
     state.data = data;
+    if (window.__COMMUNITIES__) state.communities = window.__COMMUNITIES__.features;
+    else fetch("data/processed/communities.geojson").then((r) => r.json())
+      .then((g) => { state.communities = g.features; }).catch(() => {});
     const cy = data.meta.completeYears;
     if (!state.yearRange) state.yearRange = `${cy[0]}-${cy[cy.length - 1]}`;
     const sel = $("#year-range");
@@ -748,10 +858,9 @@ document.addEventListener("click", (e) => {
     if (areaParam.length === 2 && areaParam.every(Number.isFinite)) {
       state.selected = { custom: true, name: "Custom area", lat: areaParam[0], lon: areaParam[1] };
       state.selectedId = null;
-    } else {
-      const initial = data.searchIntersections.find((x) => x.id === state.selectedId)
-        || data.topIntersections[0];
-      state.selected = initial; state.selectedId = initial.id;
+    } else if (state.selectedId !== null) {
+      const initial = data.searchIntersections.find((x) => x.id === state.selectedId);
+      if (initial) { state.selected = initial; state.selectedId = initial.id; }
     }
     drawHighlight();
     setLayer(state.layer);

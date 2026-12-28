@@ -42,7 +42,11 @@ with sync_playwright() as p:
     check("top-20 table rows", page.locator("#intersections-table tbody tr").count() == 20)
     check("panel stats render", "fatal + injury" in page.locator("#panel").inner_text())
     check("findings below map", page.evaluate("document.querySelector('#findings').getBoundingClientRect().top + scrollY > document.querySelector('main.layout').getBoundingClientRect().bottom + scrollY - 5"))
-    check("profile defaults to #1 Armdale", "Armdale" in page.locator("#panel-title").inner_text()
+    check("panel defaults to Halifax overall", page.locator("#panel-title").inner_text() == "Halifax overall"
+          and "44,302" in page.locator("#panel-stats").inner_text(), page.locator("#panel-title").inner_text())
+    page.goto(BASE + "?inter=3664", wait_until="networkidle")
+    page.wait_for_selector("#findings .finding"); page.wait_for_timeout(1200)
+    check("profile via URL is #1 Armdale", "Armdale" in page.locator("#panel-title").inner_text()
           and "Ranked #1" in page.locator("#panel-sub").inner_text(), page.locator("#panel-title").inner_text())
     check("profile counts 100m circle", "641" in page.locator("#panel-stats").inner_text()
           and "57" in page.locator("#panel-stats").inner_text(), page.locator("#panel-stats").inner_text())
@@ -92,11 +96,11 @@ with sync_playwright() as p:
     page.click("button[data-layer='points']")
 
     # Filter: pedestrian only
-    page.check("#f-ped")
+    page.locator("label.chip:has(#f-ped)").click()
     page.wait_for_timeout(500)
     note = page.locator("#filter-note").inner_text()
     check("pedestrian filter count", "1,337 collisions shown" in note, note)
-    page.uncheck("#f-ped")
+    page.locator("label.chip:has(#f-ped)").click()
 
     # Year range: include partial
     page.select_option("#year-range", index=3)
@@ -109,7 +113,7 @@ with sync_playwright() as p:
     page.fill("#search", "armdale")
     page.wait_for_timeout(600)
     check("search results", page.locator("#search-results button").count() > 0)
-    page.locator("#search-results button").first.click()
+    page.locator("#search-results button[data-i]").first.click()
     page.wait_for_timeout(800)
     check("search selects profile / URL", "inter=" in page.url
           and "Armdale" in page.locator("#panel-title").inner_text(), page.url)

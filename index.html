@@ -20,7 +20,7 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261228a">
+  <link rel="stylesheet" href="css/app.css?v=20261228d">
 </head>
 <body>
   <header class="hero">
@@ -41,31 +41,9 @@
           <button data-layer="intersections">High-injury intersections</button>
         </div>
         <div class="search-box">
-          <input id="search" type="search" placeholder="Search intersection…" autocomplete="off" aria-label="Search intersection or street">
+          <input id="search" type="search" placeholder="Search intersection or area…" autocomplete="off" aria-label="Search intersection or street">
           <div class="search-results" id="search-results" hidden></div>
         </div>
-      </div>
-      <div class="controls" style="border-top:0">
-        <div class="toggle-group" aria-label="Filters">
-          <label class="toggle"><input type="checkbox" id="f-fatal-injury"> Fatal + injury only</label>
-          <label class="toggle"><input type="checkbox" id="f-ped"> Pedestrian</label>
-          <label class="toggle"><input type="checkbox" id="f-bike"> Cyclist</label>
-          <label class="toggle"><input type="checkbox" id="f-impaired"> Impaired</label>
-          <label class="toggle"><input type="checkbox" id="f-dark"> Dark / dusk / dawn</label>
-        </div>
-        <label class="toggle">Years
-          <select id="year-range" aria-label="Year range"></select>
-        </label>
-        <span class="filter-note" id="filter-note"></span>
-        <div class="segmented tap-mode" role="group" aria-label="Map tap mode">
-          <span class="tap-mode-label">Tap map:</span>
-          <button data-tap="intersection" title="Tap to place your own circle; drag its centre to move it">Area</button>
-          <button data-tap="collision" title="Tap a dot to see that single crash">Single crash</button>
-        </div>
-        <label class="radius-control">Circle
-          <input type="range" id="radius" min="50" max="300" step="25" value="100" aria-label="Circle radius in metres">
-          <strong id="radius-value">100 m</strong>
-        </label>
       </div>
       <div class="year-slider">
         <button id="year-play" aria-label="Play years">▶</button>
@@ -73,8 +51,32 @@
         <input type="range" id="year" step="1" aria-label="Single year">
         <strong id="year-value">All years</strong>
         <button id="year-all">All years</button>
+        <select id="year-range" aria-label="Year range"></select>
+        <span class="filter-note" id="filter-note"></span>
       </div>
-      <div id="map"></div>
+      <div class="controls chips-row" style="border-top:0">
+        <div class="toggle-group" aria-label="Filters">
+          <label class="toggle chip"><input type="checkbox" id="f-fatal-injury"> Fatal + injury only</label>
+          <label class="toggle chip"><input type="checkbox" id="f-ped"> Pedestrian</label>
+          <label class="toggle chip"><input type="checkbox" id="f-bike"> Cyclist</label>
+          <label class="toggle chip"><input type="checkbox" id="f-impaired"> Impaired</label>
+          <label class="toggle chip"><input type="checkbox" id="f-dark"> Dark / dusk / dawn</label>
+        </div>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-floating">
+          <div class="segmented tap-mode" role="group" aria-label="Map tap mode">
+            <span class="tap-mode-label">Tap map:</span>
+            <button data-tap="intersection" title="Tap to place your own circle; drag its centre to move it">Area</button>
+            <button data-tap="collision" title="Tap a dot to see that single crash">Single crash</button>
+          </div>
+          <label class="radius-control">Circle
+            <input type="range" id="radius" min="50" max="2000" step="50" value="100" aria-label="Circle radius in metres">
+            <strong id="radius-value">100 m</strong>
+          </label>
+        </div>
+      </div>
       <div class="legend" id="legend"></div>
     </section>
 
@@ -157,6 +159,6 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261228a"></script>
+  <script src="js/app.js?v=20261228d"></script>
 </body>
 </html>

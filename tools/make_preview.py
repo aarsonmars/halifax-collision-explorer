@@ -15,6 +15,7 @@ def main():
     leaflet_js = (ROOT / "vendor/leaflet.js").read_text()
     app_js = (ROOT / "js/app.js").read_text()
     data = (ROOT / "data/processed/app-data.json").read_text()
+    comm = (ROOT / "data/processed/communities.geojson").read_text()
     html = html.replace('<link rel="stylesheet" href="vendor/leaflet.css">',
                         f"<style>{leaflet_css}</style>")
     html = re.sub(r'<link rel="stylesheet" href="css/app\.css[^"]*">',
@@ -22,7 +23,7 @@ def main():
     html = html.replace('<script src="vendor/leaflet.js"></script>',
                         f"<script>{leaflet_js}</script>")
     html = re.sub(r'<script src="js/app\.js[^"]*"></script>',
-                  lambda m: f"<script>window.__COLLISION_DATA__={data};</script>\n"
+                  lambda m: f"<script>window.__COLLISION_DATA__={data};window.__COMMUNITIES__={comm};</script>\n"
                             f"<script>{app_js}</script>", html)
     out = ROOT / "preview.html"
     out.write_text(html)
