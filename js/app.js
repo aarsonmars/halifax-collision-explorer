@@ -642,7 +642,57 @@ for (const [id, key] of [["f-fatal-injury", "harmOnly"], ["f-ped", "ped"], ["f-b
   el.checked = state.filters[key];
   el.addEventListener("change", () => { state.filters[key] = el.checked; refresh(); });
 }
-$("#year-range").addEventListener("change", (e) => { state.yearRange = e.target.value; refresh(); });
+$("#year-range").addEventListener("change", (e) => {
+  stopYearPlay(); state.yearRange = e.target.value; syncYearSlider(); refresh();
+});
+/* Year slider + play: scrub or animate one year at a time on the map.
+   "All years" returns to the complete-years range. */
+let yearPlayTimer = null;
+function stopYearPlay() {
+  if (yearPlayTimer) { clearInterval(yearPlayTimer); yearPlayTimer = null; }
+  const b = $("#year-play"); if (b) b.textContent = "▶";
+}
+function syncYearSlider() {
+  if (!state.data) return;
+  const [a, b] = yearBounds();
+  const slider = $("#year"), label = $("#year-value");
+  if (a === b) {
+    slider.value = a;
+    label.textContent = a + (a === state.data.meta.partialYear ? " (partial)" : "");
+  } else {
+    slider.value = b;
+    label.textContent = `${a}–${b}`;
+  }
+}
+function setSingleYear(y) {
+  state.yearRange = `${y}-${y}`;
+  const sel = $("#year-range"); if (sel) sel.value = state.yearRange;
+  syncYearSlider(); refresh();
+}
+$("#year").addEventListener("input", (e) => { stopYearPlay(); setSingleYear(+e.target.value); });
+$("#year-all").addEventListener("click", () => {
+  stopYearPlay();
+  if (!state.data) return;
+  const cy = state.data.meta.completeYears;
+  state.yearRange = `${cy[0]}-${cy[cy.length - 1]}`;
+  $("#year-range").value = state.yearRange;
+  syncYearSlider(); refresh();
+});
+$("#year-play").addEventListener("click", () => {
+  if (!state.data) return;
+  if (yearPlayTimer) { stopYearPlay(); return; }
+  const years = state.data.meta.years;
+  const [a, b] = yearBounds();
+  let y = (a === b && years.includes(a)) ? a : years[0] - 1;
+  $("#year-play").textContent = "❚❚";
+  const step = () => {
+    y += 1;
+    if (y > years[years.length - 1]) { stopYearPlay(); return; }
+    setSingleYear(y);
+  };
+  step();
+  yearPlayTimer = setInterval(step, 1300);
+});
 
 /* Search: local intersection index (no external geocoder). */
 const searchInput = $("#search"), searchResults = $("#search-results");
@@ -687,6 +737,11 @@ document.addEventListener("click", (e) => {
       opts.push([`${y}-${y}`, `${y}${y === data.meta.partialYear ? " (partial)" : ""}`]);
     sel.innerHTML = opts.map(([v, label]) =>
       `<option value="${v}" ${v === state.yearRange ? "selected" : ""}>${label}</option>`).join("");
+    const yearSlider = $("#year");
+    yearSlider.min = data.meta.years[0];
+    yearSlider.max = data.meta.years[data.meta.years.length - 1];
+    yearSlider.value = data.meta.years[0];
+    syncYearSlider();
     renderStatic();
     computeFiltered();
     const areaParam = (params.get("area") || "").split(",").map(Number);

@@ -20,7 +20,7 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261226h">
+  <link rel="stylesheet" href="css/app.css?v=20261228a">
 </head>
 <body>
   <header class="hero">
@@ -66,6 +66,13 @@
           <input type="range" id="radius" min="50" max="300" step="25" value="100" aria-label="Circle radius in metres">
           <strong id="radius-value">100 m</strong>
         </label>
+      </div>
+      <div class="year-slider">
+        <button id="year-play" aria-label="Play years">▶</button>
+        <span class="year-slider-label">Year</span>
+        <input type="range" id="year" step="1" aria-label="Single year">
+        <strong id="year-value">All years</strong>
+        <button id="year-all">All years</button>
       </div>
       <div id="map"></div>
       <div class="legend" id="legend"></div>
@@ -150,6 +157,6 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261226h"></script>
+  <script src="js/app.js?v=20261228a"></script>
 </body>
 </html>

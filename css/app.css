@@ -283,3 +283,12 @@ table.rank tbody tr:hover { background:#1a2637; }
 .centre-handle { width:14px; height:14px; margin:9px; border-radius:50%; background:#2dd4bf;
   border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.6); cursor:grab; }
 .centre-handle:active { cursor:grabbing; }
+
+.year-slider { display:flex; align-items:center; gap:10px; padding:8px 14px;
+  border-top:1px solid var(--border, #22304a); flex-wrap:wrap; }
+.year-slider input[type=range] { flex:1; min-width:140px; min-height:32px; }
+.year-slider button { min-height:36px; padding:4px 12px; border-radius:8px;
+  background:var(--surface, #16213a); color:inherit; border:1px solid var(--border, #2a3a5c);
+  cursor:pointer; font:inherit; }
+.year-slider-label { opacity:.8; }
+#year-value { min-width:86px; }
