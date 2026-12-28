@@ -2,7 +2,7 @@
 
 Where is the harm concentrated in Halifax — and who bears it?
 
-An interactive explorer of fatal and injury collisions in Halifax, Nova
+An interactive explorer of injury collisions in Halifax, Nova
 Scotia, built from HRM open data. It replaces the older
 `projects/apps/InteractivePlot` app on sagarbhandari.name.np.
 
@@ -13,9 +13,9 @@ Scotia, built from HRM open data. It replaces the older
 - **Headline findings** computed from complete years only (partial latest
   year excluded and labelled).
 - **High-injury intersections** — collisions snapped to the nearest named
-  street intersection within 50 m, ranked by fatal + injury collisions,
+  street intersection within 50 m, ranked by injury collisions,
   with per-year trend sparklines. Click a row for its profile.
-- **High-injury corridors** — streets ranked by fatal + injury collisions
+- **High-injury corridors** — streets ranked by injury collisions
   recorded on them (not length/volume adjusted; labelled as such).
 - **Intersection profile** — click a table row, marker, or search result
   to zoom to an intersection; the panel counts every collision inside a
@@ -41,15 +41,16 @@ Scotia, built from HRM open data. It replaces the older
   external geocoder); state encoded in the URL.
 - **Collision types & contributing factors**, including driver actions from
   the Involved Vehicle table.
-- **Trends** — fatal + injury collisions per 100,000 residents (Statistics
+- **Trends** — injury collisions per 100,000 residents (Statistics
   Canada July 1 estimates, Halifax census division — HRM's own denominator),
   hour/month patterns, vulnerable-road-user detail.
 - **Methodology & limits** on the page: police-reported only, closed files,
   partial year, no serious-injury distinction in the open data, rankings
   not exposure-adjusted, regression to the mean.
 
-"Harm" throughout = fatal + injury collisions (collisions with a fatality
-or non-fatal injury). The open data counts collisions, not people, and does
+"Injury collisions" throughout includes fatal collisions (collisions with a
+fatality or non-fatal injury). A fatal count beside an injury count is a
+subset of it, never an addition. The open data counts collisions, not people, and does
 not distinguish serious from minor injury.
 
 ## Data sources

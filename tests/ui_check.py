@@ -40,7 +40,8 @@ with sync_playwright() as p:
     check("filter note counts", "44,302 collisions shown" in page.locator("#filter-note").inner_text(),
           page.locator("#filter-note").inner_text())
     check("top-20 table rows", page.locator("#intersections-table tbody tr").count() == 20)
-    check("panel stats render", "fatal + injury" in page.locator("#panel").inner_text())
+    check("panel stats render", "injury collisions" in page.locator("#panel").inner_text()
+          and "of which fatal" in page.locator("#panel").inner_text())
     check("findings below map", page.evaluate("document.querySelector('#findings').getBoundingClientRect().top + scrollY > document.querySelector('main.layout').getBoundingClientRect().bottom + scrollY - 5"))
     check("panel defaults to Halifax overall", page.locator("#panel-title").inner_text() == "Halifax overall"
           and "44,302" in page.locator("#panel-stats").inner_text(), page.locator("#panel-title").inner_text())

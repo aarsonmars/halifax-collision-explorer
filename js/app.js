@@ -1,7 +1,7 @@
 "use strict";
 /* Halifax Collision Explorer — where is the harm concentrated, and who bears it?
-   Data: HRM Traffic Collisions open data (see Methodology). Harm = fatal +
-   injury collisions (collisions with a fatality or non-fatal injury). */
+   Data: HRM Traffic Collisions open data (see Methodology). "Injury collisions"
+   includes fatal collisions; a fatal count is a subset, never an addition. */
 const fmt = new Intl.NumberFormat("en-CA");
 const $ = (s) => document.querySelector(s);
 const FLAG = { fatal: 1, injury: 2, ped: 4, bike: 8, impaired: 16, distracted: 32,
@@ -66,7 +66,7 @@ function computeFiltered() {
   }
   const harm = state.filtered.filter(isHarm).length;
   $("#filter-note").textContent =
-    `${fmt.format(state.filtered.length)} collisions shown · ${fmt.format(harm)} fatal + injury`;
+    `${fmt.format(state.filtered.length)} collisions shown · ${fmt.format(harm)} injury`;
 }
 function pointColor(i) {
   const fl = C().flags[i];
@@ -316,7 +316,7 @@ function updatePanel() {
       `Drag the centre dot to move it, or pick a ranked intersection from the table or search ` +
       `for a named profile. Bars compare with Halifax overall in the same years (white tick).`
     : `Ranked #${fmt.format(sel.rank)} of ${fmt.format(state.data.searchIntersections.length)} intersections ` +
-    `by assigned fatal + injury collisions (nearest intersection within ${state.data.meta.snapRadiusM} m, ` +
+    `by assigned injury collisions (nearest intersection within ${state.data.meta.snapRadiusM} m, ` +
     `${cy0}–${cy1}) — that is the table's definition, with no double-counting. ` +
     `This panel instead counts every collision within ${state.radius} m of the intersection ` +
     `(the circle on the map), ${a}–${b}${state.data.meta.partialYear === b ? " (partial year)" : ""}, ` +
@@ -324,11 +324,11 @@ function updatePanel() {
     `Bars compare with Halifax overall in the same years (white tick).`;
   $("#panel-stats").innerHTML = `
     <div class="stat"><strong>${fmt.format(s.total)}</strong><span>collisions</span></div>
-    <div class="stat"><strong style="color:var(--injury)">${fmt.format(s.harm)}</strong><span>fatal + injury collisions</span></div>
-    <div class="stat"><strong style="color:var(--fatal)">${fmt.format(s.fatal)}</strong><span>collisions with a fatality</span></div>
-    <div class="stat"><strong>${pct(s.harmShare)}</strong><span>caused injury or death${overview ? "" : ` (HRM ${pct(base.harmShare)})`}</span></div>`;
+    <div class="stat"><strong style="color:var(--injury)">${fmt.format(s.harm)}</strong><span>injury collisions</span></div>
+    <div class="stat"><strong style="color:var(--fatal)">${fmt.format(s.fatal)}</strong><span>of which fatal</span></div>
+    <div class="stat"><strong>${pct(s.harmShare)}</strong><span>were injury collisions${overview ? "" : ` (HRM ${pct(base.harmShare)})`}</span></div>`;
   const rows = [
-    ["Injury/death share", s.harm, s.harmShare, base.harmShare],
+    ["Injury share", s.harm, s.harmShare, base.harmShare],
     ["Pedestrian share", s.ped, s.pedShare, base.pedShare],
     ["Cyclist share", s.bike, s.bikeShare, base.bikeShare],
     ["Impaired share", s.impaired, s.impairedShare, base.impairedShare],
@@ -350,7 +350,7 @@ function updatePanel() {
   const byYear = years.map((y) => mine.filter((i) => yearOf(i) === y && isHarm(i)).length);
   const maxY = Math.max(...byYear, 1);
   $("#panel-trend").innerHTML = `
-    <div class="panel-section"><h3>Fatal + injury by year</h3>
+    <div class="panel-section"><h3>Injury collisions by year</h3>
     <div class="trend-bars">${years.map((y, k) => `
       <div class="trend-col"><span class="trend-val">${byYear[k]}</span>
       <div class="trend-bar" style="height:${Math.max(4, byYear[k] / maxY * 44)}px"></div>
@@ -365,13 +365,13 @@ function updatePanel() {
   const types = [...byType.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4);
   $("#panel-types").innerHTML = types.length ? `
     <div class="panel-section"><h3>How people are getting hurt ${overview ? "in Halifax" : comm ? "in " + commName : "here"}</h3>
-    <ol>${types.map(([name, n]) => `<li>${name} <span class="place-counts">— ${fmt.format(n)} of ${fmt.format(s.harm)} fatal + injury (${pct(n / Math.max(s.harm, 1), 0)})</span></li>`).join("")}</ol></div>` : "";
+    <ol>${types.map(([name, n]) => `<li>${name} <span class="place-counts">— ${fmt.format(n)} of ${fmt.format(s.harm)} injury collisions (${pct(n / Math.max(s.harm, 1), 0)})</span></li>`).join("")}</ol></div>` : "";
   const note = $("#panel-note");
   note.className = s.total < 30 ? "note panel-warning" : "note";
   note.textContent = comm
     ? "Boundary is HRM's official community boundary (simplified for display); a few collisions near the edge may fall either side. Counts are not adjusted for population or traffic volume."
     : overview
-    ? "Counts are police-reported collisions, not people: the open data has no person-count or serious-injury field, so harm here means collisions with an injury or a fatality. Injury coding changed in 2022 and 2024, so year-to-year harm counts are not perfectly comparable."
+    ? "Counts are police-reported collisions, not people: the open data has no person-count or serious-injury field, so injury collisions here include fatal collisions, and the fatal count is part of that total, not added to it. Injury coding changed in 2022 and 2024, so year-to-year harm counts are not perfectly comparable."
     : s.total === 0
     ? "No collisions match the current filters and years inside this circle."
     : s.total < 30
@@ -393,20 +393,24 @@ function renderIntersections() {
   const [y0, y1] = h.completeYears;
   $("#intersections-intro").innerHTML =
     `For ranking, each collision is assigned to its nearest named street intersection within ` +
-    `${d.meta.snapRadiusM} m (no double-counting), ranked by fatal + injury collisions, ${y0}–${y1}. ` +
+    `${d.meta.snapRadiusM} m (no double-counting), ranked by injury collisions, ${y0}–${y1}. ` +
     `The top 20 account for ` +
     `<strong>${fmt.format(h.top20IntersectionHarm)}</strong> of ${fmt.format(h.harmCollisions)} ` +
-    `fatal + injury collisions (${pct(h.top20ShareOfHarm)}). Click a row to zoom in — the profile panel then counts every collision within the circle (default 100 m) around it.`;
+    `injury collisions (${pct(h.top20ShareOfHarm)}). <span class="chip persistent">Persistent</span> ` +
+    `means at least 2 assigned injury collisions in at least 5 of the ${y1 - y0 + 1} complete years. ` +
+    `Click a row to zoom in — the profile panel then counts every collision within the circle (default 100 m) around it.`;
   $("#intersections-note").textContent =
-    `${pct(h.snappedHarmShare, 0)} of fatal + injury collisions fall within ${d.meta.snapRadiusM} m of a named ` +
+    `${pct(h.snappedHarmShare, 0)} of injury collisions fall within ${d.meta.snapRadiusM} m of a named ` +
     `intersection; the rest are mid-block, on highways/ramps, or geocoded away from a junction. ` +
     `Rankings favour busy intersections (no traffic-volume denominator) and small counts bounce year to ` +
     `year — a high rank is a prompt for an engineering review, not proof of a design defect ` +
     `(regression to the mean applies).`;
   const tbody = $("#intersections-table tbody");
+  const persistent = (t) => t.byYearHarm.filter((v) => v >= 2).length >= 5;
   tbody.innerHTML = d.topIntersections.slice(0, 20).map((t, i) => `
     <tr data-i="${i}" tabindex="0" title="Click to view on the map and see details">
-      <td><span class="rank-num">${i + 1}</span>${t.name}</td>
+      <td><span class="rank-num">${i + 1}</span>${t.name}${persistent(t) ?
+        `<span class="chip persistent" title="At least 2 assigned injury collisions in at least 5 of ${y1 - y0 + 1} complete years">Persistent</span>` : ""}</td>
       <td><strong>${t.harm}</strong></td>
       <td>${t.fatal ? `<span class="chip fatal">${t.fatal} fatal</span>` : "0"}</td>
       <td>${fmt.format(t.total)}</td>
@@ -424,9 +428,9 @@ function renderIntersections() {
     L.circleMarker([t.lat, t.lon], {
       radius: 5 + Math.sqrt(t.harm) * 1.5, color: "#fecaca", weight: 1, renderer: L.svg(),
       fillColor: t.fatal ? COLORS.fatal : COLORS.injury, fillOpacity: 0.75,
-    }).on("click", () => selectIntersection(t)).bindPopup(`<strong>#${i + 1} ${t.name}</strong><br>${t.harm} fatal + injury collisions ` +
-      `(${t.fatal} with a fatality) of ${fmt.format(t.total)} total, ${y0}–${y1}.<br>` +
-      `${t.vulnHarm} involved a pedestrian or cyclist.`)));
+    }).on("click", () => selectIntersection(t)).bindPopup(`<strong>#${i + 1} ${t.name}</strong><br>${t.harm} injury, ${t.fatal} fatal / ${fmt.format(t.total)}, ${y0}–${y1}.<br>` +
+      `${t.vulnHarm} involved a pedestrian or cyclist.` +
+      (persistent(t) ? `<br><span class="chip persistent">Persistent</span>` : ""))));
   if (state.layer === "intersections") interLayer.addTo(map);
 }
 
@@ -437,6 +441,195 @@ function barRows(rows, max) {
       <div class="bar-track"><div class="bar-fill" style="width:${(r.value / max * 100).toFixed(1)}%"></div></div>
       <span class="bar-value">${r.text}</span></div>`).join("");
 }
+function renderEmerging() {
+  const d = state.data, cy = d.meta.completeYears;
+  const mid = cy[Math.floor(cy.length / 2) - 1];
+  const early = new Map(), recent = new Map();
+  for (let i = 0; i < C().lat.length; i++) {
+    if (!isHarm(i) || C().inter[i] < 0) continue;
+    const y = yearOf(i);
+    if (y < cy[0] || y > cy[cy.length - 1]) continue;
+    const m = y <= mid ? early : recent;
+    m.set(C().inter[i], (m.get(C().inter[i]) || 0) + 1);
+  }
+  const byId = new Map(d.searchIntersections.map((x) => [x.id, x]));
+  const rows = [...new Set([...early.keys(), ...recent.keys()])]
+    .map((id) => ({ x: byId.get(id), a: early.get(id) || 0, b: recent.get(id) || 0 }))
+    .filter((r) => r.x && r.a + r.b >= 10);
+  const up = [...rows].sort((p, q) => (q.b - q.a) - (p.b - p.a)).slice(0, 8);
+  const down = [...rows].sort((p, q) => (p.b - p.a) - (q.b - q.a)).slice(0, 8);
+  $("#emerging-intro").textContent =
+    `Injury collisions assigned to each intersection, ${cy[0]}–${mid} versus ${mid + 1}–${cy[cy.length - 1]}. ` +
+    `Only 4 of the top-20 intersections from the first period are still top-20 in the second — yesterday's hotspot list goes stale.`;
+  const maxV = Math.max(...up.map((r) => Math.max(r.a, r.b)),
+    ...down.map((r) => Math.max(r.a, r.b)), 1) * 1.08;
+  const item = (r, cls) => {
+    const pa = r.a / maxV * 100, pb = r.b / maxV * 100;
+    return `<li><button data-id="${r.x.id}" title="Click to view on the map and see details">${r.x.name}</button>
+    <span class="emerging-delta ${cls}">${r.b > r.a ? "+" : ""}${r.b - r.a}</span>
+    <div class="dumbbell" aria-label="${r.a} then ${r.b} injury collisions">
+      <div class="dumbbell-track"></div>
+      <div class="dumbbell-line ${cls}" style="left:${Math.min(pa, pb)}%;width:${Math.abs(pb - pa)}%"></div>
+      <span class="dumbbell-dot early" style="left:${pa}%"></span>
+      <span class="dumbbell-dot recent-${cls}" style="left:${pb}%"></span>
+      <span class="dumbbell-val" style="left:${pa}%">${r.a}</span>
+      <span class="dumbbell-val" style="left:${pb}%">${r.b}</span>
+    </div></li>`;
+  };
+  $("#emerging-up").innerHTML = up.map((r) => item(r, "up")).join("");
+  $("#emerging-down").innerHTML = down.map((r) => item(r, "down")).join("");
+  document.querySelectorAll(".emerging-list button").forEach((b) =>
+    b.addEventListener("click", () => {
+      const x = byId.get(+b.dataset.id);
+      if (x) selectIntersection(x, { zoom: true, scroll: true });
+    }));
+}
+function renderCharts() {
+  const d = state.data, cy = d.meta.completeYears;
+  const inComplete = (i) => { const y = yearOf(i); return y >= cy[0] && y <= cy[cy.length - 1]; };
+  const grid = Array.from({ length: 7 }, () => Array(24).fill(0));
+  let maxCell = 0, peakDay = 0, peakHour = 0, harmTotal = 0;
+  const perInter = new Map();
+  const pedByYear = new Map(cy.map((y) => [y, 0]));
+  const bikeByYear = new Map(cy.map((y) => [y, 0]));
+  const bothByYear = new Map(cy.map((y) => [y, 0]));
+  const harmByYear = new Map(cy.map((y) => [y, 0]));
+  for (let i = 0; i < C().lat.length; i++) {
+    if (!inComplete(i) || !isHarm(i)) continue;
+    harmTotal++;
+    const ymd = C().ymd[i];
+    const dow = (new Date(Date.UTC(Math.floor(ymd / 10000),
+      Math.floor(ymd / 100) % 100 - 1, ymd % 100)).getUTCDay() + 6) % 7;
+    grid[dow][C().hour[i]]++;
+    if (grid[dow][C().hour[i]] > maxCell) {
+      maxCell = grid[dow][C().hour[i]]; peakDay = dow; peakHour = C().hour[i];
+    }
+    if (C().inter[i] >= 0) perInter.set(C().inter[i], (perInter.get(C().inter[i]) || 0) + 1);
+    harmByYear.set(yearOf(i), harmByYear.get(yearOf(i)) + 1);
+    const isPed = !!(C().flags[i] & FLAG.ped), isBike = !!(C().flags[i] & FLAG.bike);
+    if (isPed && isBike) bothByYear.set(yearOf(i), bothByYear.get(yearOf(i)) + 1);
+    else if (isPed) pedByYear.set(yearOf(i), pedByYear.get(yearOf(i)) + 1);
+    else if (isBike) bikeByYear.set(yearOf(i), bikeByYear.get(yearOf(i)) + 1);
+  }
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const fullDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const hourLabel = (h) => h === 0 ? "12am" : h === 12 ? "12pm" :
+    h < 12 ? `${h}am` : `${h - 12}pm`;
+  $("#chart-when").innerHTML =
+    `<p class="chart-takeaway">Injury collisions peak on weekday afternoons.</p>` +
+    `<p class="muted">Each square is one weekday and hour, ${cy[0]}–${cy[cy.length - 1]}. ` +
+    `The darkest square is ${fullDays[peakDay]} around ${hourLabel(peakHour)} ` +
+    `(${fmt.format(maxCell)} injury collisions).</p>` +
+    `<div class="heatmap"><span></span>` +
+    Array.from({ length: 24 }, (_, h) =>
+      `<span class="hm-hour">${h % 6 === 0 ? hourLabel(h) : ""}</span>`).join("") +
+    grid.map((row, di) => `<span class="hm-day">${days[di]}</span>` + row.map((v, h) =>
+      `<span class="hm-cell" title="${fullDays[di]} ${hourLabel(h)} — ${v} injury collisions" ` +
+      `style="background:rgba(251,146,60,${(0.06 + 0.94 * v / maxCell).toFixed(2)})"></span>`).join("")).join("") +
+    `</div><div class="heat-scale"><span>Fewer</span><span class="heat-scale-bar"></span><span>More</span></div>` +
+    `<p class="chart-note">This is a count, not risk per trip: more people are travelling during weekday rush hours.</p>`;
+
+  // Concentration as one 100% bar: where every injury collision falls.
+  const sorted = [...perInter.values()].sort((a, b) => b - a);
+  const sumTop = (n) => sorted.slice(0, n).reduce((a, b) => a + b, 0);
+  const assigned = sorted.reduce((a, b) => a + b, 0);
+  const groups = [
+    { label: "Top 20 intersections", count: sumTop(20), color: "#ef4444" },
+    { label: "Next 80 intersections", count: sumTop(100) - sumTop(20), color: "#fb923c" },
+    { label: "Other named intersections", count: assigned - sumTop(100), color: "#2dd4bf" },
+    { label: "Not at a named intersection", count: harmTotal - assigned, color: "#64748b" },
+  ];
+  $("#chart-concentration").innerHTML =
+    `<p class="chart-takeaway">Most injury collisions are not at the worst intersections.</p>` +
+    `<p class="muted">Out of every 100 injury collisions in ${cy[0]}–${cy[cy.length - 1]}, ` +
+    `only about ${Math.round(groups[0].count / harmTotal * 100)} happen at the top 20 intersections.</p>` +
+    `<div class="concentration-bar" role="img" aria-label="Where injury collisions happen">` +
+    groups.map((g) => `<span class="concentration-segment" title="${g.label}: ` +
+      `${pct(g.count / harmTotal)} (${fmt.format(g.count)})" ` +
+      `style="width:${g.count / harmTotal * 100}%;background:${g.color}"></span>`).join("") +
+    `</div><div class="concentration-labels">` +
+    groups.map((g) => `<div class="concentration-label">` +
+      `<span class="legend-swatch" style="background:${g.color}"></span>` +
+      `<span><strong>${pct(g.count / harmTotal)}</strong> ${g.label.toLowerCase()} ` +
+      `<span class="muted">(${fmt.format(g.count)})</span></span></div>`).join("") +
+    `</div><p class="chart-note">Intersections are assigned within 50 m. “Not at a named intersection” ` +
+    `includes mid-block locations, highways and ramps. Fixing the top 20 matters, but it can only ` +
+    `touch a small share of total harm.</p>`;
+
+  // Who: pedestrian/cyclist share of each year's injury collisions.
+  const shares = cy.map((y) => (pedByYear.get(y) + bikeByYear.get(y) + bothByYear.get(y)) / harmByYear.get(y));
+  const maxShare = Math.max(...shares);
+  const firstShare = shares[0], lastShare = shares[shares.length - 1];
+  $("#chart-who").innerHTML =
+    `<p class="chart-takeaway">About 1 in 5 injury collisions involves a pedestrian or cyclist.</p>` +
+    `<p class="muted">Percentage of each year's injury collisions involving a pedestrian (orange) ` +
+    `or cyclist (teal). The number under each percentage is the collision count.</p>` +
+    `<div class="who-bars">` + cy.map((y, k) => {
+      const ped = pedByYear.get(y), bike = bikeByYear.get(y), both = bothByYear.get(y);
+      const total = ped + bike + both;
+      return `<div class="who-col"><span class="who-val">${pct(shares[k])}</span>` +
+        `<span class="who-count">${fmt.format(total)} collisions</span>` +
+        `<div class="who-stack" style="height:${shares[k] / maxShare * 76}%" ` +
+        `title="${y}: ${pct(shares[k])} pedestrian or cyclist (${fmt.format(total)} of ` +
+        `${fmt.format(harmByYear.get(y))} injury collisions)">` +
+        `<span class="who-segment ped" style="height:${ped / total * 100}%"></span>` +
+        `<span class="who-segment bike" style="bottom:${ped / total * 100}%;height:${bike / total * 100}%"></span>` +
+        `<span class="who-segment" style="bottom:${(ped + bike) / total * 100}%;height:${both / total * 100}%;background:#a78bfa"></span>` +
+        `</div></div>`;
+    }).join("") +
+    `</div><div class="who-years">` + cy.map((y) => `<span>${y}</span>`).join("") + `</div>` +
+    `<div class="chart-legend"><span><i class="legend-swatch" style="background:#fb923c"></i>Pedestrian</span>` +
+    `<span><i class="legend-swatch" style="background:#2dd4bf"></i>Cyclist</span>` +
+    `<span><i class="legend-swatch" style="background:#a78bfa"></i>Both</span></div>` +
+    `<p class="chart-note">The share fell from ${pct(firstShare)} in ${cy[0]} to ${pct(lastShare)} in ` +
+    `${cy[cy.length - 1]}, but the count was similar (${fmt.format(pedByYear.get(cy[0]) + bikeByYear.get(cy[0]))} ` +
+    `then, ${fmt.format(pedByYear.get(cy[cy.length - 1]) + bikeByYear.get(cy[cy.length - 1]) + bothByYear.get(cy[cy.length - 1]))} now). ` +
+    `Injury coding changed in 2022 and 2024, so percentages across years are not perfectly comparable.</p>`;
+  document.querySelectorAll("[data-chart]").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.querySelectorAll("[data-chart]").forEach((x) =>
+        x.classList.toggle("active", x === b));
+      ["when", "concentration", "who"].forEach((k) =>
+        document.getElementById("chart-" + k).hidden = k !== b.dataset.chart);
+    }));
+}
+let hurtSort = "count";
+function renderHurt() {
+  const d = state.data, [y0, y1] = d.headlines.completeYears;
+  const byPercent = hurtSort === "percent";
+  document.querySelectorAll("[data-hurt-sort]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.hurtSort === hurtSort));
+  $("#collision-types-heading").textContent = byPercent ?
+    "Collision types, by injury share" : "Collision types, by injury count";
+  $("#hurt-sort-note").textContent = byPercent ?
+    "Sorted by the percentage of that type or factor that caused injury — severity when it happens." :
+    "Sorted by number of injury collisions — where the total burden is. Percentages show severity when it happens.";
+  const sortRows = (rows) => [...rows].sort((a, b) => byPercent ?
+    b.harm / b.total - a.harm / a.total : b.harm - a.harm);
+  const value = (x) => byPercent ? x.harm / x.total * 100 : x.harm;
+  const types = sortRows(d.collisionTypes.filter((x) => x.name !== "Unknown")).slice(0, 10);
+  $("#collision-types").innerHTML = barRows(types.map((x) => ({
+    label: x.name.replace("Multiple vehicle - ", "").replace("Single vehicle - ", "Single vehicle: ")
+      .replace(/^./, (ch) => ch.toUpperCase()),
+    value: value(x), text: `${x.harm} injury / ${fmt.format(x.total)} (${pct(x.harm / x.total, 0)})`,
+  })), Math.max(...types.map(value)));
+  const fac = sortRows(d.factors);
+  let facHtml = barRows(fac.map((f) => ({
+    label: f.name, value: value(f),
+    text: `${f.harm} injury / ${fmt.format(f.total)} (${pct(f.harm / f.total, 0)})`,
+  })), Math.max(...fac.map(value)));
+  if (d.vehicleFactors) {
+    const vf = d.vehicleFactors;
+    const act = (vf.fields.DRIVER_ACTION_1 || []).filter((x) => !/unknown|none|not applicable/i.test(x.value)).slice(0, 6);
+    if (act.length) {
+      facHtml += `<h3 style="margin-top:1.2rem">Driver actions in injury collisions</h3>
+        <p class="note">Vehicle units in injury collisions (${y0}–${y1}); one collision can involve several vehicles.</p>` +
+        barRows(act.map((x) => ({ label: x.value, value: x.harmUnits,
+          text: `${fmt.format(x.harmUnits)} vehicles` })), act[0].harmUnits);
+    }
+  }
+  $("#factors").innerHTML = facHtml;
+}
 function renderStatic() {
   const d = state.data, h = d.headlines, [y0, y1] = h.completeYears;
   $("#feed-card").innerHTML =
@@ -445,81 +638,91 @@ function renderStatic() {
     `and is excluded from headline numbers.`;
   $("#findings").innerHTML = `
     <div class="finding"><div class="number red">${fmt.format(h.harmCollisions)}</div>
-      <p>fatal + injury collisions in ${y0}–${y1}, including ${h.fatalCollisions} collisions with a fatality, ` +
-      `out of ${fmt.format(h.totalCollisions)} reported collisions.</p></div>
+      <p>injury, ${h.fatalCollisions} fatal / ${fmt.format(h.totalCollisions)} reported, ${y0}–${y1}.</p></div>
     <div class="finding"><div class="number amber">${pct(h.intersectionRelatedHarmShare, 0)}</div>
-      <p>of fatal + injury collisions were intersection-related. The top 20 intersections alone account for ` +
+      <p>of injury collisions were intersection-related. The top 20 intersections alone account for ` +
       `${pct(h.top20ShareOfHarm)} of all harm.</p></div>
     <div class="finding"><div class="number purple">${pct(h.vulnShareHarm, 0)}</div>
       <p>of harm involved a pedestrian or cyclist, though they are only ${pct(h.vulnShareCollisions)} of ` +
-      `collisions. ${pct(h.vulnHarmRate, 0)} of their collisions cause injury or death, vs ` +
+      `collisions. ${pct(h.vulnHarmRate, 0)} of their collisions were injury collisions, vs ` +
       `${pct(h.overallHarmRate, 0)} overall.</p></div>
     <div class="finding"><div class="number">${pct(h.darkHarmShare, 0)}</div>
-      <p>of fatal + injury collisions happened in darkness, dusk or dawn.</p></div>`;
+      <p>of injury collisions happened in darkness, dusk or dawn.</p></div>`;
 
   renderIntersections();
+  renderEmerging();
+  renderCharts();
 
   const corr = d.corridors;
   $("#corridors").innerHTML = barRows(corr.map((c) => ({
     label: c.name, value: c.harm,
-    text: `${c.harm} fatal + injury (${c.fatal} fatal) / ${fmt.format(c.total)} total`,
+    text: `${c.harm} injury, ${c.fatal} fatal / ${fmt.format(c.total)}`,
   })), corr[0].harm);
 
-  const types = d.collisionTypes.filter((t) => t.name !== "Unknown").slice(0, 10);
-  $("#collision-types").innerHTML = barRows(types.map((t) => ({
-    label: t.name.replace("Multiple vehicle - ", "").replace("Single vehicle - ", "Single vehicle: ")
-      .replace(/^./, (ch) => ch.toUpperCase()),
-    value: t.harm, text: `${t.harm} harm / ${fmt.format(t.total)} (${pct(t.harm / t.total, 0)} injure)`,
-  })), types[0].harm);
-  const fac = d.factors;
-  let facHtml = barRows(fac.map((f) => ({
-    label: f.name, value: f.harm,
-    text: `${f.harm} harm / ${fmt.format(f.total)} (${pct(f.harm / f.total, 0)} injure)`,
-  })), Math.max(...fac.map((f) => f.harm)));
-  if (d.vehicleFactors) {
-    const vf = d.vehicleFactors;
-    const act = (vf.fields.DRIVER_ACTION_1 || []).filter((x) => !/unknown|none|not applicable/i.test(x.value)).slice(0, 6);
-    if (act.length) {
-      facHtml += `<h3 style="margin-top:1.2rem">Driver actions in harm collisions</h3>
-        <p class="note">Vehicle units in fatal + injury collisions (${y0}–${y1}); one collision can involve several vehicles.</p>` +
-        barRows(act.map((x) => ({ label: x.value, value: x.harmUnits,
-          text: `${fmt.format(x.harmUnits)} vehicles` })), act[0].harmUnits);
-    }
-  }
-  $("#factors").innerHTML = facHtml;
+  renderHurt();
   const unknownType = d.collisionTypes.find((t) => t.name === "Unknown");
   $("#types-note").textContent =
     `Collision type is missing for ${unknownType ? fmt.format(unknownType.total) : 0} collisions (${y0}–${y1}). ` +
     `Factor flags overlap (a collision can be both distracted and aggressive) and reflect police coding at the scene.`;
 
-  // Trends: rate per 100k, complete years + partial shown hatched without rate
-  const years = d.meta.years;
-  const rates = years.map((y) => d.byYear[y].ratePer100k);
-  const maxRate = Math.max(...rates.filter(Boolean));
-  $("#trend-rate").innerHTML = `<div class="chart-bars">` + years.map((y) => {
-    const v = d.byYear[y];
-    const height = v.ratePer100k ? v.ratePer100k / maxRate * 100 : 12;
-    return `<div class="col"><span class="bar-value">${v.ratePer100k ?? "—"}</span>
-      <div class="bar ${v.complete ? "" : "partial"}" style="height:${height}%"></div>
-      <span class="bar-label">${y}${v.complete ? "" : "*"}</span></div>`;
-  }).join("") + `</div>`;
+  // Trends as line charts: change over time reads better than bars here.
+  const lineChart = ({ values, labels, maxY, yTicks, formatValue, ariaLabel,
+    annotations = [], valueLabels = true }) => {
+    const W = 560, H = 230, left = 42, right = 14, top = 24, bottom = 34;
+    const iw = W - left - right, ih = H - top - bottom;
+    const x = (i) => left + i / Math.max(values.length - 1, 1) * iw;
+    const y = (v) => top + ih - v / maxY * ih;
+    const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const area = `${left},${top + ih} ${pts} ${x(values.length - 1)},${top + ih}`;
+    return `<svg class="line-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ariaLabel}">` +
+      yTicks.map((v) => `<line class="grid" x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}"/>` +
+        `<text x="${left - 7}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("") +
+      `<polygon class="area" points="${area}"/><polyline class="series" points="${pts}"/>` +
+      annotations.map((a) => `<line class="annotation" x1="${x(a.index)}" x2="${x(a.index)}" ` +
+        `y1="${top}" y2="${top + ih}"/><text x="${x(a.index) + 4}" y="${top + 11}">${a.label}</text>`).join("") +
+      values.map((v, i) => `<circle class="point" cx="${x(i)}" cy="${y(v)}" r="4">` +
+        `<title>${labels[i]}: ${formatValue(v)}</title></circle>` +
+        (valueLabels ? `<text class="value" x="${x(i) + (i === 0 ? 9 : 0)}" y="${y(v) - 10}" text-anchor="${i === 0 ? "start" : "middle"}">${formatValue(v)}</text>` : "") +
+        (labels[i] ? `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${labels[i]}</text>` : "")).join("") +
+      `<line class="axis" x1="${left}" x2="${W - right}" y1="${top + ih}" y2="${top + ih}"/></svg>`;
+  };
+  const completeYears = d.meta.completeYears;
+  $("#trend-rate").innerHTML = lineChart({
+    values: completeYears.map((y) => d.byYear[y].ratePer100k),
+    labels: completeYears.map(String),
+    maxY: 250, yTicks: [0, 50, 100, 150, 200, 250],
+    formatValue: (v) => Math.round(v),
+    ariaLabel: "Line chart of injury collisions per 100,000 residents by year",
+    annotations: [
+      { index: completeYears.indexOf(2022), label: "coding" },
+      { index: completeYears.indexOf(2024), label: "coding" },
+    ],
+  });
   $("#trend-rate-note").textContent =
-    `Fatal + injury collisions per 100,000 residents (Statistics Canada July 1 estimates, Halifax census ` +
-    `division — the denominator HRM uses). *${d.meta.partialYear} is partial and has no official population ` +
-    `estimate yet, so no rate is shown. Note the jump in injury coding in 2022 and 2024: year-to-year ` +
-    `moves partly reflect reporting, not only safety. 2020 dip coincides with COVID-19 travel reductions.`;
-  const hourMax = Math.max(...d.when.byHourHarm);
+    `Each point is injury collisions per 100,000 residents (Statistics Canada July 1 estimates, ` +
+    `Halifax census division — the denominator HRM uses). ${d.meta.partialYear} is partial and has ` +
+    `no official population estimate yet, so it is not plotted. Dashed lines mark injury-coding ` +
+    `changes in 2022 and 2024: jumps partly reflect reporting, not only safety. The 2020 dip ` +
+    `coincides with COVID-19 travel reductions.`;
+  const hourLabels = d.when.byHourHarm.map((_, h) =>
+    h === 0 ? "12am" : h === 6 ? "6am" : h === 12 ? "12pm" : h === 18 ? "6pm" : h === 23 ? "11pm" : "");
   $("#trend-when").innerHTML =
-    `<p class="note">Fatal + injury collisions by hour of day, ${y0}–${y1}.</p>
-     <div class="chart-bars" style="height:100px">` +
-    d.when.byHourHarm.map((v, hr) => `<div class="col">
-      <div class="bar" style="height:${v / hourMax * 100}%"></div>
-      <span class="bar-label">${hr % 3 === 0 ? hr : ""}</span></div>`).join("") + `</div>`;
+    `<p class="note">Injury collisions by hour of day, ${y0}–${y1}.</p>` +
+    lineChart({
+      values: d.when.byHourHarm, labels: hourLabels,
+      maxY: 700, yTicks: [0, 200, 400, 600],
+      formatValue: (v) => fmt.format(v),
+      ariaLabel: "Line chart of injury collisions by hour of day",
+      valueLabels: false,
+    });
   const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const peakMonth = d.when.byMonthHarm.indexOf(Math.max(...d.when.byMonthHarm));
+  const peakHour = d.when.byHourHarm.indexOf(Math.max(...d.when.byHourHarm));
   $("#trend-when-note").textContent =
-    `Harm peaks in the afternoon rush and in ${monthNames[peakMonth]}. Winter months produce many ` +
-    `collisions but a smaller share of injuries; late-evening collisions are fewer and more severe.`;
+    `The line peaks at ${peakHour > 12 ? peakHour - 12 + "pm" : peakHour + "am"} ` +
+    `(${fmt.format(d.when.byHourHarm[peakHour])} injury collisions) and harm is highest in ` +
+    `${monthNames[peakMonth]}. Winter months produce many collisions but a smaller share of ` +
+    `injuries; late-evening collisions are fewer and more severe.`;
 
   const v = d.vulnerable;
   $("#vulnerable").innerHTML = `<div class="two-col">` +
@@ -527,11 +730,11 @@ function renderStatic() {
       <div><h3>${label}</h3>
       <div class="stat-grid">
         <div class="stat"><strong>${fmt.format(x.total)}</strong><span>collisions, ${y0}–${y1}</span></div>
-        <div class="stat"><strong style="color:var(--injury)">${fmt.format(x.harm)}</strong><span>fatal + injury (${x.fatal} fatal)</span></div>
-        <div class="stat"><strong>${pct(x.harm / x.total, 0)}</strong><span>cause injury or death</span></div>
+        <div class="stat"><strong style="color:var(--injury)">${fmt.format(x.harm)}</strong><span>injury, ${x.fatal} fatal</span></div>
+        <div class="stat"><strong>${pct(x.harm / x.total, 0)}</strong><span>were injury collisions</span></div>
         <div class="stat"><strong>${pct(x.darkShare, 0)}</strong><span>in dark / dusk / dawn</span></div>
       </div>
-      <p class="note">${pct(x.intersectionShare, 0)} of their fatal + injury collisions were intersection-related. ` +
+      <p class="note">${pct(x.intersectionShare, 0)} of their injury collisions were intersection-related. ` +
       `Yearly counts: ${x.byYear.join(", ")}.</p></div>`).join("") + `</div>`;
 
   $("#method-grid").innerHTML = `
@@ -540,11 +743,12 @@ function renderStatic() {
       plus Involved Vehicle and Street Intersections tables. Police-reported collisions on public roads;
       minor collisions that were never reported are absent, and recent months are incomplete because files
       close with a lag. ${d.meta.partialYear} is partial and excluded from headlines and rankings.</p></div>
-    <div><h3>What "harm" means</h3><p>Fatal + injury collisions: collisions flagged with a fatality or a
-      non-fatal injury. The open data does not distinguish serious from minor injury and counts collisions,
+    <div><h3>What "injury collisions" means</h3><p>Injury collisions include fatal collisions:
+      collisions flagged with a fatality or a non-fatal injury. Where a fatal count appears beside an
+      injury count, it is already included in that injury count — it is not added to it. The open data does not distinguish serious from minor injury and counts collisions,
       not people — one collision can injure several people. HRM's Road Safety Strategy goal (downward trend
       in fatal + serious injury rate per 100,000 residents, Vision Zero by 2038) uses validated severity
-      data that is not in this open table, so rates here are fatal + <em>all</em> injury and will read higher.</p></div>
+      data that is not in this open table, so rates here cover <em>all</em> injury collisions, including fatal ones, and will read higher.</p></div>
     <div><h3>Intersections &amp; corridors</h3><p>Each collision is assigned to the nearest named street
       intersection within ${d.meta.snapRadiusM} m (nearest only). Sensitivity: ` +
       Object.entries(d.meta.snapSensitivity).map(([r, n]) => `${r} m → ${fmt.format(n)} matched`).join("; ") +
@@ -584,7 +788,7 @@ function renderLegend() {
       <span>Heat shows concentration, not risk per trip.</span>`;
   } else {
     el.innerHTML = `<span><i class="swatch-dot fatal-dot"></i>Top-60 high-injury intersections (red = at least one fatal collision)</span>
-      <span>Marker size grows with fatal + injury count. Click for its profile.</span>`;
+      <span>Marker size grows with injury count. Click for its profile.</span>`;
   }
 }
 function setLayer(layer) {
@@ -789,7 +993,7 @@ searchInput.addEventListener("input", () => {
   searchResults.innerHTML = (placeHits.length || hits.length)
     ? placeHits.map(([name], i) =>
         `<button data-place="${i}">${name} <span class="muted">(area)</span></button>`).join("")
-      + hits.map((x, i) => `<button data-i="${i}">${x.name} <span class="muted">(${x.harm} harm)</span></button>`).join("")
+      + hits.map((x, i) => `<button data-i="${i}">${x.name} <span class="muted">(${x.harm} injury)</span></button>`).join("")
     : `<button disabled>No match</button>`;
   searchResults.hidden = false;
   searchResults.querySelectorAll("button[data-place]").forEach((b) =>
@@ -869,3 +1073,6 @@ document.addEventListener("click", (e) => {
   .catch((err) => {
     $("#feed-card").innerHTML = `<strong>Data failed to load</strong>Run a local server from the project folder (see README). (${err.message})`;
   });
+
+document.querySelectorAll("[data-hurt-sort]").forEach((b) =>
+  b.addEventListener("click", () => { hurtSort = b.dataset.hurtSort; renderHurt(); }));

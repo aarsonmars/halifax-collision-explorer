@@ -6,7 +6,7 @@
   <title>Halifax Collision Explorer — Where is the harm concentrated?</title>
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/favicon.png">
-  <meta name="description" content="Explore where fatal and injury collisions concentrate in Halifax, Nova Scotia: high-injury intersections and corridors, vulnerable road users, collision types, and trends per 100,000 residents, from HRM open data.">
+  <meta name="description" content="Explore where injury collisions concentrate in Halifax, Nova Scotia: high-injury intersections and corridors, vulnerable road users, collision types, and trends per 100,000 residents, from HRM open data.">
   <link rel="canonical" href="https://sagarbhandari.name.np/halifax-collision-explorer/">
   <meta property="og:title" content="Halifax Collision Explorer">
   <meta property="og:description" content="Where is the harm concentrated in Halifax — and who bears it? High-injury intersections, corridors, and vulnerable road users from HRM collision open data.">
@@ -20,14 +20,13 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261228d">
+  <link rel="stylesheet" href="css/app.css?v=20261228p">
 </head>
 <body>
   <header class="hero">
     <div>
-      <p class="eyebrow">Halifax open data · Road safety · GIS</p>
       <h1>Halifax Collision Explorer</h1>
-      <p class="subtitle">Where is the harm concentrated in Halifax — and who bears it? Fatal and injury collisions, high-injury intersections and corridors, and the people most at risk.</p>
+      <p class="subtitle">Where is the harm concentrated in Halifax — and who bears it? Injury collisions, high-injury intersections and corridors, and the people most at risk.</p>
     </div>
     <div class="feed-card" id="feed-card">Loading collision data…</div>
   </header>
@@ -56,7 +55,7 @@
       </div>
       <div class="controls chips-row" style="border-top:0">
         <div class="toggle-group" aria-label="Filters">
-          <label class="toggle chip"><input type="checkbox" id="f-fatal-injury"> Fatal + injury only</label>
+          <label class="toggle chip"><input type="checkbox" id="f-fatal-injury"> Injury only</label>
           <label class="toggle chip"><input type="checkbox" id="f-ped"> Pedestrian</label>
           <label class="toggle chip"><input type="checkbox" id="f-bike"> Cyclist</label>
           <label class="toggle chip"><input type="checkbox" id="f-impaired"> Impaired</label>
@@ -100,7 +99,7 @@
     <div style="overflow-x:auto">
     <table class="rank" id="intersections-table">
       <thead><tr>
-        <th>Intersection</th><th>Fatal + injury</th><th>Fatal</th><th>All collisions</th>
+        <th>Intersection</th><th>Injury</th><th>Of which fatal</th><th>All collisions</th>
         <th>Pedestrian / cyclist harm</th><th>Trend by year</th>
       </tr></thead>
       <tbody></tbody>
@@ -109,17 +108,47 @@
     <p class="note" id="intersections-note"></p>
   </section>
 
+  <section class="card" id="emerging-card">
+    <h2>Emerging and fading intersections</h2>
+    <p class="muted" id="emerging-intro"></p>
+    <p class="emerging-legend">Grey dot = 2018–2021 · coloured dot = 2022–2025 · line = change</p>
+    <div class="emerging-grid">
+      <div><h3>Rising harm</h3><ol id="emerging-up" class="emerging-list"></ol></div>
+      <div><h3>Falling harm</h3><ol id="emerging-down" class="emerging-list"></ol></div>
+    </div>
+    <p class="note">Assigned to the nearest named intersection within 50 m, same definition as the ranking table. Small counts bounce around and injury coding changed in 2022 and 2024, so treat a rise as a prompt to look closer, not proof a place got more dangerous. Click a name to view it on the map.</p>
+  </section>
+
   <section class="card" id="corridors-card">
     <h2>High-injury corridors</h2>
-    <p class="muted">Streets ranked by fatal + injury collisions recorded on them. Counts are not adjusted for street length or traffic volume, so long, busy highways naturally accumulate more — this shows where harm happens, not which street is riskiest per trip.</p>
+    <p class="muted">Streets ranked by injury collisions recorded on them. Counts are not adjusted for street length or traffic volume, so long, busy highways naturally accumulate more — this shows where harm happens, not which street is riskiest per trip.</p>
     <div id="corridors"></div>
   </section>
 
+  <section class="card" id="charts-card">
+    <h2>Charts</h2>
+    <div class="segmented chart-tabs" role="tablist" aria-label="Charts">
+      <button data-chart="when" class="active">When</button>
+      <button data-chart="concentration">Where harm concentrates</button>
+      <button data-chart="who">Who is hurt</button>
+    </div>
+    <div id="chart-when" class="chart-pane"></div>
+    <div id="chart-concentration" class="chart-pane" hidden></div>
+    <div id="chart-who" class="chart-pane" hidden></div>
+  </section>
+
   <section class="card" id="types-card">
-    <h2>How people are getting hurt</h2>
+    <div class="section-head">
+      <h2>How people are getting hurt</h2>
+      <div class="segmented sort-toggle" role="group" aria-label="Sort collision types and factors">
+        <button type="button" data-hurt-sort="count" class="active">Most injury</button>
+        <button type="button" data-hurt-sort="percent">Highest %</button>
+      </div>
+    </div>
+    <p class="note" id="hurt-sort-note"></p>
     <div class="two-col">
       <div>
-        <h3>Collision types, by harm</h3>
+        <h3 id="collision-types-heading">Collision types, by injury count</h3>
         <div id="collision-types"></div>
       </div>
       <div>
@@ -134,7 +163,7 @@
     <h2>Trends</h2>
     <div class="two-col">
       <div>
-        <h3>Fatal + injury collisions per 100,000 residents</h3>
+        <h3>Injury collisions per 100,000 residents</h3>
         <div id="trend-rate"></div>
         <p class="note" id="trend-rate-note"></p>
       </div>
@@ -159,6 +188,6 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261228d"></script>
+  <script src="js/app.js?v=20261228p"></script>
 </body>
 </html>
