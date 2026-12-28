@@ -448,3 +448,20 @@ tr.rank-extra[hidden] { display:none; }
   .hurt-list .bar-track { grid-column:1 / -1; grid-row:2; }
   .hurt-list .bar-value { grid-column:2; grid-row:1; text-align:right; }
 }
+
+@media (max-width:640px) {
+  #intersections-table { font-size:.86rem; }
+  #intersections-table th, #intersections-table td { padding:.5rem .25rem; }
+  #intersections-table th:nth-child(3), #intersections-table td:nth-child(3),
+  #intersections-table th:nth-child(4), #intersections-table td:nth-child(4),
+  #intersections-table th:nth-child(5), #intersections-table td:nth-child(5) { display:none; }
+  #intersections-table .spark { width:72px; height:auto; }
+  #intersections-table .chip.persistent { margin-left:.35rem; }
+}
+
+.analytics { margin:1.4rem clamp(.7rem,3vw,2.5rem); padding:1rem clamp(.7rem,2vw,1.4rem) 1.2rem; border:1px solid rgba(45,212,191,.28); border-radius:24px; background:linear-gradient(180deg,rgba(20,184,166,.07),rgba(15,23,42,.35)); }
+.analytics-head { padding:.4rem .5rem .2rem; }
+.analytics-head h2 { margin:0; font-size:clamp(1.45rem,3vw,2rem); }
+.analytics-head p { margin:.4rem 0 .8rem; color:var(--muted); }
+.analytics .card { margin:1rem 0; }
+.analytics .findings { margin-left:0; margin-right:0; }
