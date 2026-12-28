@@ -20,7 +20,7 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261228p">
+  <link rel="stylesheet" href="css/app.css?v=20261228v">
 </head>
 <body>
   <header class="hero">
@@ -105,17 +105,20 @@
       <tbody></tbody>
     </table>
     </div>
+    <button type="button" id="intersections-more" class="see-more" aria-expanded="false">Show 11–20</button>
     <p class="note" id="intersections-note"></p>
   </section>
 
   <section class="card" id="emerging-card">
-    <h2>Emerging and fading intersections</h2>
-    <p class="muted" id="emerging-intro"></p>
-    <p class="emerging-legend">Grey dot = 2018–2021 · coloured dot = 2022–2025 · line = change</p>
-    <div class="emerging-grid">
-      <div><h3>Rising harm</h3><ol id="emerging-up" class="emerging-list"></ol></div>
-      <div><h3>Falling harm</h3><ol id="emerging-down" class="emerging-list"></ol></div>
+    <div class="section-head">
+      <h2>Emerging and fading intersections</h2>
+      <div class="segmented emerging-toggle" role="group" aria-label="Emerging or fading intersections">
+        <button type="button" data-emerging="up" class="active">Rising</button>
+        <button type="button" data-emerging="down">Falling</button>
+      </div>
     </div>
+    <p class="muted" id="emerging-intro"></p>
+    <ol id="emerging-list" class="emerging-list"></ol>
     <p class="note">Assigned to the nearest named intersection within 50 m, same definition as the ranking table. Small counts bounce around and injury coding changed in 2022 and 2024, so treat a rise as a prompt to look closer, not proof a place got more dangerous. Click a name to view it on the map.</p>
   </section>
 
@@ -123,6 +126,7 @@
     <h2>High-injury corridors</h2>
     <p class="muted">Streets ranked by injury collisions recorded on them. Counts are not adjusted for street length or traffic volume, so long, busy highways naturally accumulate more — this shows where harm happens, not which street is riskiest per trip.</p>
     <div id="corridors"></div>
+    <button type="button" id="corridors-more" class="see-more" aria-expanded="false">Show 11–15</button>
   </section>
 
   <section class="card" id="charts-card">
@@ -140,22 +144,19 @@
   <section class="card" id="types-card">
     <div class="section-head">
       <h2>How people are getting hurt</h2>
-      <div class="segmented sort-toggle" role="group" aria-label="Sort collision types and factors">
+      <div class="segmented sort-toggle" id="hurt-sort" role="group" aria-label="Sort collision types and factors">
         <button type="button" data-hurt-sort="count" class="active">Most injury</button>
         <button type="button" data-hurt-sort="percent">Highest %</button>
       </div>
     </div>
-    <p class="note" id="hurt-sort-note"></p>
-    <div class="two-col">
-      <div>
-        <h3 id="collision-types-heading">Collision types, by injury count</h3>
-        <div id="collision-types"></div>
-      </div>
-      <div>
-        <h3>Contributing factors</h3>
-        <div id="factors"></div>
-      </div>
+    <div class="segmented hurt-tabs" role="tablist" aria-label="How people are getting hurt">
+      <button type="button" data-hurt-tab="types" class="active">Collision types</button>
+      <button type="button" data-hurt-tab="factors">Contributing factors</button>
+      <button type="button" data-hurt-tab="driver">Driver actions</button>
     </div>
+    <h3 id="hurt-heading"></h3>
+    <p class="note" id="hurt-sort-note"></p>
+    <div id="hurt-list" class="hurt-list"></div>
     <p class="note" id="types-note"></p>
   </section>
 
@@ -182,12 +183,12 @@
 
   <section class="card" id="methodology">
     <h2>Methodology &amp; limits</h2>
-    <div class="method-grid" id="method-grid"></div>
+    <div class="method-list" id="method-grid"></div>
   </section>
 
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261228p"></script>
+  <script src="js/app.js?v=20261228v"></script>
 </body>
 </html>

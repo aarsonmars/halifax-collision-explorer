@@ -14,12 +14,14 @@ Scotia, built from HRM open data. It replaces the older
   year excluded and labelled).
 - **High-injury intersections** — collisions snapped to the nearest named
   street intersection within 50 m, ranked by injury collisions,
-  with per-year trend sparklines. Click a row for its profile.
+  with per-year trend sparklines and Persistent badges. Top 10 shown by
+  default, with 11–20 expandable. Click a row for its profile.
 - **High-injury corridors** — streets ranked by injury collisions
-  recorded on them (not length/volume adjusted; labelled as such).
+  recorded on them (not length/volume adjusted; labelled as such). Top 10
+  shown by default, with 11–15 expandable.
 - **Intersection profile** — click a table row, marker, or search result
   to zoom to an intersection; the panel counts every collision inside a
-  circle around it (default 100 m, adjustable 50–300 m, counted dots
+  circle around it (default 100 m, adjustable 50–2,000 m, counted dots
   white-outlined): harm trend by year, top collision types, and shares
   (injury, pedestrian, cyclist, impaired, distracted, dark) with counts,
   compared with the Halifax-wide baseline. The ranking table instead
@@ -32,19 +34,27 @@ Scotia, built from HRM open data. It replaces the older
   Single crash, tapping one dot for its details (desktop default; the
   circle fades in that mode). Ranked intersection profiles come from the
   table, search, or markers. Cursors match: crosshair for Area, pointer
-  for Single crash; dragging the map pans in both modes. The circle-radius slider sits above the map.
+  for Single crash; dragging the map pans in both modes. The tap-mode and circle-radius controls float on the map.
 - **Map layers** — every filtered collision as a point (fatal/injury never
   sampled out, clickable for details), a severity-weighted harm heat layer,
   and top-60 high-injury intersection markers.
-- **Filters + search + shareable URLs** — severity, pedestrian, cyclist,
-  impaired, dark/dusk/dawn, year range; local intersection search (no
-  external geocoder); state encoded in the URL.
-- **Collision types & contributing factors**, including driver actions from
-  the Involved Vehicle table.
+- **Filters, year slider + search** — injury-only, pedestrian, cyclist,
+  impaired, and dark/dusk/dawn filter chips; a year slider with play
+  animation and range highlight; local search for intersections and areas,
+  including official HRM community boundaries where available (for example,
+  Bedford). Map state is encoded in the URL.
+- **Emerging and fading intersections** — top five rising/falling assigned
+  injury-collision counts, 2018–2021 versus 2022–2025, with small-count and
+  injury-coding cautions.
+- **Charts** — injury collisions by weekday/hour, where harm concentrates,
+  and the pedestrian/cyclist share of injury collisions by year.
+- **How people are getting hurt** — tabbed collision types, contributing
+  factors, and driver actions, sortable by injury count or injury share
+  where applicable.
 - **Trends** — injury collisions per 100,000 residents (Statistics
   Canada July 1 estimates, Halifax census division — HRM's own denominator),
   hour/month patterns, vulnerable-road-user detail.
-- **Methodology & limits** on the page: police-reported only, closed files,
+- **Methodology & limits** in expandable rows on the page: police-reported only, closed files,
   partial year, no serious-injury distinction in the open data, rankings
   not exposure-adjusted, regression to the mean.
 
@@ -99,6 +109,9 @@ Published 2026-12-26: repo `aarsonmars/halifax-collision-explorer`,
 GitHub Pages (main/root), Netlify proxy at
 `sagarbhandari.name.np/halifax-collision-explorer/`, old InteractivePlot
 URLs 301-redirect here, homepage/projects cards and sitemap updated,
-indexing requested once in Search Console. QA: data 49/49, UI 29/29
-(`docs/qa-report.md`). 2026 data is partial (Jan–Oct); a refresh to
-complete years 2018–2026 is scheduled once HRM publishes December 2026.
+indexing requested once in Search Console. QA: data 49/49, UI 30/30
+(`docs/qa-report.md`). Updated 2026-12-28 with the Halifax-overall default
+panel, year slider, area/community search, emerging/fading intersections,
+clearer charts and trend lines, tabbed injury breakdowns, and expandable
+methodology. 2026 data is partial (Jan–Oct); a refresh to complete years
+2018–2026 is scheduled once HRM publishes December 2026.

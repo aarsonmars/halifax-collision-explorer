@@ -408,7 +408,8 @@ function renderIntersections() {
   const tbody = $("#intersections-table tbody");
   const persistent = (t) => t.byYearHarm.filter((v) => v >= 2).length >= 5;
   tbody.innerHTML = d.topIntersections.slice(0, 20).map((t, i) => `
-    <tr data-i="${i}" tabindex="0" title="Click to view on the map and see details">
+    <tr data-i="${i}" class="${i >= 10 ? "rank-extra" : ""}" ${i >= 10 ? "hidden" : ""}
+      tabindex="0" title="Click to view on the map and see details">
       <td><span class="rank-num">${i + 1}</span>${t.name}${persistent(t) ?
         `<span class="chip persistent" title="At least 2 assigned injury collisions in at least 5 of ${y1 - y0 + 1} complete years">Persistent</span>` : ""}</td>
       <td><strong>${t.harm}</strong></td>
@@ -417,6 +418,13 @@ function renderIntersections() {
       <td>${t.vulnHarm}</td>
       <td>${sparkline(t.byYearHarm)}</td>
     </tr>`).join("");
+  const moreBtn = $("#intersections-more");
+  if (moreBtn) moreBtn.onclick = () => {
+    const expanded = moreBtn.getAttribute("aria-expanded") === "true";
+    tbody.querySelectorAll("tr.rank-extra").forEach((tr) => { tr.hidden = expanded; });
+    moreBtn.setAttribute("aria-expanded", String(!expanded));
+    moreBtn.textContent = expanded ? "Show 11–20" : "Show fewer";
+  };
   tbody.querySelectorAll("tr").forEach((tr) => {
     const go = () => selectIntersection(d.topIntersections[+tr.dataset.i],
       { zoom: true, scroll: true });
@@ -435,9 +443,9 @@ function renderIntersections() {
 }
 
 /* ---------- static sections ---------- */
-function barRows(rows, max) {
-  return rows.map((r) => `
-    <div class="bar-row"><span class="bar-label">${r.label}</span>
+function barRows(rows, max, visibleCount = Infinity, extraClass = "") {
+  return rows.map((r, i) => `
+    <div class="bar-row ${i >= visibleCount ? extraClass : ""}" ${i >= visibleCount ? "hidden" : ""}><span class="bar-label">${r.label}</span>
       <div class="bar-track"><div class="bar-fill" style="width:${(r.value / max * 100).toFixed(1)}%"></div></div>
       <span class="bar-value">${r.text}</span></div>`).join("");
 }
@@ -456,33 +464,39 @@ function renderEmerging() {
   const rows = [...new Set([...early.keys(), ...recent.keys()])]
     .map((id) => ({ x: byId.get(id), a: early.get(id) || 0, b: recent.get(id) || 0 }))
     .filter((r) => r.x && r.a + r.b >= 10);
-  const up = [...rows].sort((p, q) => (q.b - q.a) - (p.b - p.a)).slice(0, 8);
-  const down = [...rows].sort((p, q) => (p.b - p.a) - (q.b - q.a)).slice(0, 8);
+  const up = [...rows].sort((p, q) => (q.b - q.a) - (p.b - p.a)).slice(0, 5);
+  const down = [...rows].sort((p, q) => (p.b - p.a) - (q.b - q.a)).slice(0, 5);
   $("#emerging-intro").textContent =
     `Injury collisions assigned to each intersection, ${cy[0]}–${mid} versus ${mid + 1}–${cy[cy.length - 1]}. ` +
     `Only 4 of the top-20 intersections from the first period are still top-20 in the second — yesterday's hotspot list goes stale.`;
-  const maxV = Math.max(...up.map((r) => Math.max(r.a, r.b)),
-    ...down.map((r) => Math.max(r.a, r.b)), 1) * 1.08;
-  const item = (r, cls) => {
-    const pa = r.a / maxV * 100, pb = r.b / maxV * 100;
-    return `<li><button data-id="${r.x.id}" title="Click to view on the map and see details">${r.x.name}</button>
-    <span class="emerging-delta ${cls}">${r.b > r.a ? "+" : ""}${r.b - r.a}</span>
-    <div class="dumbbell" aria-label="${r.a} then ${r.b} injury collisions">
-      <div class="dumbbell-track"></div>
-      <div class="dumbbell-line ${cls}" style="left:${Math.min(pa, pb)}%;width:${Math.abs(pb - pa)}%"></div>
-      <span class="dumbbell-dot early" style="left:${pa}%"></span>
-      <span class="dumbbell-dot recent-${cls}" style="left:${pb}%"></span>
-      <span class="dumbbell-val" style="left:${pa}%">${r.a}</span>
-      <span class="dumbbell-val" style="left:${pb}%">${r.b}</span>
-    </div></li>`;
+  const maxDelta = Math.max(...up.map((r) => r.b - r.a),
+    ...down.map((r) => r.a - r.b), 1);
+  const draw = (mode) => {
+    const rowsForMode = mode === "up" ? up : down;
+    $("#emerging-list").innerHTML = rowsForMode.map((r) => {
+      const delta = r.b - r.a;
+      return `<li>
+        <div class="emerging-row">
+          <button data-id="${r.x.id}" title="Click to view on the map and see details">${r.x.name}</button>
+          <span class="emerging-counts">${r.a} → ${r.b}</span>
+          <span class="emerging-delta ${mode}">${delta > 0 ? "+" : ""}${delta}</span>
+        </div>
+        <div class="emerging-bar"><span class="${mode}" style="width:${Math.abs(delta) / maxDelta * 100}%"></span></div>
+      </li>`;
+    }).join("");
+    document.querySelectorAll("#emerging-list button").forEach((b) =>
+      b.addEventListener("click", () => {
+        const x = byId.get(+b.dataset.id);
+        if (x) selectIntersection(x, { zoom: true, scroll: true });
+      }));
   };
-  $("#emerging-up").innerHTML = up.map((r) => item(r, "up")).join("");
-  $("#emerging-down").innerHTML = down.map((r) => item(r, "down")).join("");
-  document.querySelectorAll(".emerging-list button").forEach((b) =>
+  document.querySelectorAll("[data-emerging]").forEach((b) =>
     b.addEventListener("click", () => {
-      const x = byId.get(+b.dataset.id);
-      if (x) selectIntersection(x, { zoom: true, scroll: true });
+      document.querySelectorAll("[data-emerging]").forEach((x) =>
+        x.classList.toggle("active", x === b));
+      draw(b.dataset.emerging);
     }));
+  draw("up");
 }
 function renderCharts() {
   const d = state.data, cy = d.meta.completeYears;
@@ -594,41 +608,54 @@ function renderCharts() {
     }));
 }
 let hurtSort = "count";
+let hurtTab = "types";
 function renderHurt() {
   const d = state.data, [y0, y1] = d.headlines.completeYears;
   const byPercent = hurtSort === "percent";
   document.querySelectorAll("[data-hurt-sort]").forEach((b) =>
     b.classList.toggle("active", b.dataset.hurtSort === hurtSort));
-  $("#collision-types-heading").textContent = byPercent ?
-    "Collision types, by injury share" : "Collision types, by injury count";
-  $("#hurt-sort-note").textContent = byPercent ?
-    "Sorted by the percentage of that type or factor that caused injury — severity when it happens." :
-    "Sorted by number of injury collisions — where the total burden is. Percentages show severity when it happens.";
+  document.querySelectorAll("[data-hurt-tab]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.hurtTab === hurtTab));
+  $("#hurt-sort").hidden = hurtTab === "driver";
   const sortRows = (rows) => [...rows].sort((a, b) => byPercent ?
     b.harm / b.total - a.harm / a.total : b.harm - a.harm);
   const value = (x) => byPercent ? x.harm / x.total * 100 : x.harm;
-  const types = sortRows(d.collisionTypes.filter((x) => x.name !== "Unknown")).slice(0, 10);
-  $("#collision-types").innerHTML = barRows(types.map((x) => ({
-    label: x.name.replace("Multiple vehicle - ", "").replace("Single vehicle - ", "Single vehicle: ")
-      .replace(/^./, (ch) => ch.toUpperCase()),
-    value: value(x), text: `${x.harm} injury / ${fmt.format(x.total)} (${pct(x.harm / x.total, 0)})`,
-  })), Math.max(...types.map(value)));
-  const fac = sortRows(d.factors);
-  let facHtml = barRows(fac.map((f) => ({
-    label: f.name, value: value(f),
-    text: `${f.harm} injury / ${fmt.format(f.total)} (${pct(f.harm / f.total, 0)})`,
-  })), Math.max(...fac.map(value)));
-  if (d.vehicleFactors) {
-    const vf = d.vehicleFactors;
-    const act = (vf.fields.DRIVER_ACTION_1 || []).filter((x) => !/unknown|none|not applicable/i.test(x.value)).slice(0, 6);
-    if (act.length) {
-      facHtml += `<h3 style="margin-top:1.2rem">Driver actions in injury collisions</h3>
-        <p class="note">Vehicle units in injury collisions (${y0}–${y1}); one collision can involve several vehicles.</p>` +
-        barRows(act.map((x) => ({ label: x.value, value: x.harmUnits,
-          text: `${fmt.format(x.harmUnits)} vehicles` })), act[0].harmUnits);
-    }
+  const sortNote = byPercent ?
+    "Sorted by the percentage that caused injury — severity when it happens." :
+    "Sorted by number of injury collisions — where the total burden is. Percentages show severity when it happens.";
+  if (hurtTab === "driver") {
+    $("#hurt-heading").textContent = "Driver actions in injury collisions";
+    $("#hurt-sort-note").textContent =
+      `Vehicle units in injury collisions, ${y0}–${y1}. One collision can involve several vehicles.`;
+    const act = (d.vehicleFactors?.fields.DRIVER_ACTION_1 || [])
+      .filter((x) => !/unknown|none|not applicable/i.test(x.value)).slice(0, 8);
+    $("#hurt-list").innerHTML = barRows(act.map((x) => ({
+      label: x.value, value: x.harmUnits,
+      text: `${fmt.format(x.harmUnits)} vehicles`,
+    })), act[0]?.harmUnits || 1);
+    return;
   }
-  $("#factors").innerHTML = facHtml;
+  const shortType = (name) => name
+    .replace("Multiple vehicle - ", "")
+    .replace("Single vehicle - hit a moving or stationary object on road surface", "Single vehicle: hit object")
+    .replace("Single vehicle - ", "Single vehicle: ")
+    .replace("one crossing path of other to the left", "crossing path, left")
+    .replace("one crossing path of other to the right", "crossing path, right")
+    .replace("left turn across opposing traffic", "left turn across traffic")
+    .replace("right turn, including turning conflicts", "right turn")
+    .replace(/^./, (ch) => ch.toUpperCase());
+  const rows = hurtTab === "types" ?
+    sortRows(d.collisionTypes.filter((x) => x.name !== "Unknown")).slice(0, 8) :
+    sortRows(d.factors).slice(0, 8);
+  $("#hurt-heading").textContent = hurtTab === "types" ?
+    (byPercent ? "Collision types, by injury share" : "Collision types, by injury count") :
+    (byPercent ? "Contributing factors, by injury share" : "Contributing factors, by injury count");
+  $("#hurt-sort-note").textContent = sortNote;
+  $("#hurt-list").innerHTML = barRows(rows.map((x) => ({
+    label: hurtTab === "types" ? shortType(x.name) : x.name,
+    value: value(x),
+    text: `${fmt.format(x.harm)} injury / ${fmt.format(x.total)} (${pct(x.harm / x.total, 0)})`,
+  })), Math.max(...rows.map(value)));
 }
 function renderStatic() {
   const d = state.data, h = d.headlines, [y0, y1] = h.completeYears;
@@ -657,7 +684,14 @@ function renderStatic() {
   $("#corridors").innerHTML = barRows(corr.map((c) => ({
     label: c.name, value: c.harm,
     text: `${c.harm} injury, ${c.fatal} fatal / ${fmt.format(c.total)}`,
-  })), corr[0].harm);
+  })), corr[0].harm, 10, "corridor-extra");
+  const corrBtn = $("#corridors-more");
+  if (corrBtn) corrBtn.onclick = () => {
+    const expanded = corrBtn.getAttribute("aria-expanded") === "true";
+    document.querySelectorAll(".corridor-extra").forEach((row) => { row.hidden = expanded; });
+    corrBtn.setAttribute("aria-expanded", String(!expanded));
+    corrBtn.textContent = expanded ? "Show 11–15" : "Show fewer";
+  };
 
   renderHurt();
   const unknownType = d.collisionTypes.find((t) => t.name === "Unknown");
@@ -738,36 +772,36 @@ function renderStatic() {
       `Yearly counts: ${x.byYear.join(", ")}.</p></div>`).join("") + `</div>`;
 
   $("#method-grid").innerHTML = `
-    <div><h3>Data</h3><p>Halifax Regional Municipality Traffic Collisions open data
+    <details class="method-item" open><summary>Data</summary><p>Halifax Regional Municipality Traffic Collisions open data
       (${d.meta.coverageStart} to ${d.meta.coverageEnd}, ${fmt.format(d.meta.totalRecords)} records after cleaning),
       plus Involved Vehicle and Street Intersections tables. Police-reported collisions on public roads;
       minor collisions that were never reported are absent, and recent months are incomplete because files
-      close with a lag. ${d.meta.partialYear} is partial and excluded from headlines and rankings.</p></div>
-    <div><h3>What "injury collisions" means</h3><p>Injury collisions include fatal collisions:
+      close with a lag. ${d.meta.partialYear} is partial and excluded from headlines and rankings.</p></details>
+    <details class="method-item"><summary>What "injury collisions" means</summary><p>Injury collisions include fatal collisions:
       collisions flagged with a fatality or a non-fatal injury. Where a fatal count appears beside an
       injury count, it is already included in that injury count — it is not added to it. The open data does not distinguish serious from minor injury and counts collisions,
       not people — one collision can injure several people. HRM's Road Safety Strategy goal (downward trend
       in fatal + serious injury rate per 100,000 residents, Vision Zero by 2038) uses validated severity
-      data that is not in this open table, so rates here cover <em>all</em> injury collisions, including fatal ones, and will read higher.</p></div>
-    <div><h3>Intersections &amp; corridors</h3><p>Each collision is assigned to the nearest named street
+      data that is not in this open table, so rates here cover <em>all</em> injury collisions, including fatal ones, and will read higher.</p></details>
+    <details class="method-item"><summary>Intersections &amp; corridors</summary><p>Each collision is assigned to the nearest named street
       intersection within ${d.meta.snapRadiusM} m (nearest only). Sensitivity: ` +
       Object.entries(d.meta.snapSensitivity).map(([r, n]) => `${r} m → ${fmt.format(n)} matched`).join("; ") +
       `. Corridors group by the recorded street name. Neither ranking adjusts for traffic volume, street
-      length, or pedestrian/cyclist exposure, and both are subject to regression to the mean.</p></div>
-    <div><h3>Ranking vs profile</h3><p>Two definitions, labelled where they appear. The high-injury
+      length, or pedestrian/cyclist exposure, and both are subject to regression to the mean.</p></details>
+    <details class="method-item"><summary>Ranking vs profile</summary><p>Two definitions, labelled where they appear. The high-injury
       ranking assigns each collision to its nearest named intersection within ${d.meta.snapRadiusM} m, so
       nothing is double-counted and shares of total harm are meaningful. The profile panel counts every
-      collision inside a circle around the selected intersection (default 100 m, adjustable 50–300 m),
+      collision inside a circle around the selected intersection (default 100 m, adjustable 50–2,000 m),
       including approach collisions; nearby circles overlap, so profile totals are larger than the table's
       and a collision can appear in several profiles. Neither adjusts for traffic volume. The harm-heat
       layer weights fatal collisions most, then injury, then property-damage-only; it is a visualization
       weight, not a risk score. Points are drawn for every filtered collision in view — fatal and injury
-      points are never sampled out.</p></div>
-    <div><h3>Population</h3><p>${d.meta.populationSource}. The census division is HRM plus four small
+      points are never sampled out.</p></details>
+    <details class="method-item"><summary>Population</summary><p>${d.meta.populationSource}. The census division is HRM plus four small
       reserves (~0.06% difference) and matches the denominator in HRM's Road Safety Annual Report.
-      No rate is shown for ${d.meta.partialYear} until Statistics Canada publishes the estimate.</p></div>
-    <div><h3>Licence</h3><p>Contains information licensed under the Open Government Licence – Halifax.
-      Basemap © Esri, HERE, Garmin, OpenStreetMap contributors. Built by Sagar Bhandari; not an HRM product.</p></div>`;
+      No rate is shown for ${d.meta.partialYear} until Statistics Canada publishes the estimate.</p></details>
+    <details class="method-item"><summary>Licence</summary><p>Contains information licensed under the Open Government Licence – Halifax.
+      Basemap © Esri, HERE, Garmin, OpenStreetMap contributors. Built by Sagar Bhandari; not an HRM product.</p></details>`;
   $("#footer").innerHTML =
     `Halifax Collision Explorer · Data: HRM open data (Open Government Licence – Halifax), ` +
     `Statistics Canada population estimates · Basemap: Esri dark gray · ` +
@@ -1076,3 +1110,5 @@ document.addEventListener("click", (e) => {
 
 document.querySelectorAll("[data-hurt-sort]").forEach((b) =>
   b.addEventListener("click", () => { hurtSort = b.dataset.hurtSort; renderHurt(); }));
+document.querySelectorAll("[data-hurt-tab]").forEach((b) =>
+  b.addEventListener("click", () => { hurtTab = b.dataset.hurtTab; renderHurt(); }));
