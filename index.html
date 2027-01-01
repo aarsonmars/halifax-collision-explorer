@@ -20,62 +20,79 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20261230fit">
+  <link rel="stylesheet" href="css/app.css?v=20270101d">
+  <link rel="stylesheet" href="css/area.css?v=20270101d">
 </head>
 <body>
   <header class="hero">
     <div>
       <h1>Halifax Collision Explorer</h1>
-      <p class="subtitle">Where is the harm concentrated in Halifax — and who bears it? Injury collisions, high-injury intersections and corridors, and the people most at risk.</p>
+      <p class="subtitle">Select an area to explore collision patterns, reported actions and road conditions.</p>
     </div>
     <div class="feed-card" id="feed-card">Loading collision data…</div>
   </header>
 
   <main class="layout" style="margin-top:1rem">
     <section class="map-card">
-      <div class="controls">
-        <div class="control-group" aria-label="Map layer">
+      <div class="map-tools">
+        <div class="tool-line">
+          <div class="search-box">
+          <input id="search" type="search" placeholder="Search area, street or junction…" autocomplete="off" aria-label="Search intersection or street">
+          <div class="search-results" id="search-results" hidden></div></div>
+          <select id="year-range" aria-label="Year range"></select>
+          <button id="advanced">Filters</button>
+          <button id="tools-toggle" aria-expanded="false" aria-controls="secondary">Tools</button>
+        </div>
+        <div id="secondary">
+          <div class="tool-line">
+            <div class="control-group" aria-label="Map layer">
           <button data-layer="points" class="active">Points</button>
           <button data-layer="heat">Harm heat</button>
-          <button data-layer="intersections">High-injury intersections</button>
+          <button data-layer="intersections">Ranked</button>
         </div>
-        <div class="search-box">
-          <input id="search" type="search" placeholder="Search intersection or area…" autocomplete="off" aria-label="Search intersection or street">
-          <div class="search-results" id="search-results" hidden></div>
-        </div>
-      </div>
-      <div class="year-slider">
-        <button id="year-play" aria-label="Play years">▶</button>
+            <button id="timeline" aria-expanded="false" aria-controls="time-tools">Timeline</button>
+            <button id="place" aria-pressed="false" title="Place a circle with your next click, including over a collision">Select area</button>
+          <button id="draw">Draw area</button>
+          <button id="reset-area">Clear selection</button>
+          </div>
+          <div class="year-slider" id="time-tools" hidden>
+            <button id="year-play" aria-label="Play years">▶</button>
         <span class="year-slider-label">Year</span>
         <input type="range" id="year" step="1" aria-label="Single year">
         <strong id="year-value">All years</strong>
         <button id="year-all">All years</button>
-        <select id="year-range" aria-label="Year range"></select>
-        <span class="filter-note" id="filter-note"></span>
+          </div>
+        </div>
+        <div id="selections"></div>
       </div>
-      <div class="controls chips-row" style="border-top:0">
-        <div class="toggle-group" aria-label="Filters">
-          <label class="toggle chip"><input type="checkbox" id="f-fatal-injury"> Injury only</label>
+      <dialog id="filters">
+        <form method="dialog">
+          <div class="toolrow"><h2>Filter collisions</h2><button value="cancel" aria-label="Close filters">×</button></div>
+          <div class="chips-row toggle-group"><label class="toggle chip"><input type="checkbox" id="f-fatal-injury"> Injury only</label>
           <label class="toggle chip"><input type="checkbox" id="f-ped"> Pedestrian</label>
           <label class="toggle chip"><input type="checkbox" id="f-bike"> Cyclist</label>
           <label class="toggle chip"><input type="checkbox" id="f-impaired"> Impaired</label>
-          <label class="toggle chip"><input type="checkbox" id="f-dark"> Dark / dusk / dawn</label>
-        </div>
-      </div>
+          <label class="toggle chip"><input type="checkbox" id="f-dark"> Dark / dusk / dawn</label></div>
+          <div id="criteria"></div>
+          <div class="toolrow"><button type="button" id="clear-criteria">Clear all filters</button><button value="apply" class="primary">Apply filters</button></div>
+        </form>
+      </dialog>
       <div class="map-wrap">
+        <div id="draw-tools" hidden><span id="instructions" role="status"></span><button id="undo">Undo</button><button id="finish">Finish</button><button id="cancel">Cancel</button></div>
         <div id="map"></div>
-        <div class="map-floating">
-          <div class="segmented tap-mode" role="group" aria-label="Map tap mode">
-            <span class="tap-mode-label">Tap map:</span>
-            <button data-tap="intersection" title="Tap to place your own circle; drag its centre to move it">Area</button>
-            <button data-tap="collision" title="Tap a dot to see that single crash">Single crash</button>
-          </div>
-          <label class="radius-control">Circle
+        <div class="map-nav">
+          <select id="base-map" aria-label="Basemap"><option value="dark">Dark</option><option value="light">Light</option><option value="satellite">Satellite</option></select>
+          <button id="home-view" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 11L12 3L21 11M6 9V21H10V15H14V21H18V9"/></svg></button>
+          <button id="expand-map" title="Fullscreen" aria-label="Fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button>
+        </div>
+        <div class="map-floating" hidden>
+          <label class="radius-control">Radius
             <input type="range" id="radius" min="50" max="2000" step="50" value="100" aria-label="Circle radius in metres">
             <strong id="radius-value">100 m</strong>
           </label>
         </div>
       </div>
+      <div class="filter-note" id="filter-note"></div>
       <div class="legend" id="legend"></div>
     </section>
 
@@ -83,10 +100,16 @@
       <h2 id="panel-title">Intersection profile</h2>
       <p class="muted" id="panel-sub">Click a row in the high-injury table, a marker, or search an intersection. The panel counts every collision inside the circle; bars compare with Halifax overall (white tick).</p>
       <div class="stat-grid" id="panel-stats"></div>
+      <div id="area-actions" class="toolrow"><button id="pin">Compare areas</button><button id="csv">CSV ↓</button><button id="pdf">PDF ↓</button></div>
+      <div id="comparison"></div>
+      <div id="tabs" role="group" aria-label="Area analysis"></div>
+      <div id="overview">
+      <div id="area-summary"></div>
       <div id="panel-compare"></div>
       <div id="panel-trend"></div>
       <div id="panel-types"></div>
-      <p class="note" id="panel-note"></p>
+      <p class="note" id="panel-note"></p></div>
+      <div id="analysis"></div>
     </aside>
   </main>
 
@@ -99,7 +122,8 @@
 
 
   <section class="card" id="intersections-card">
-    <h2>High-injury intersections</h2>
+    <h2>Injury collisions near intersections</h2>
+    <p class="note" id="rank-audit"></p>
     <p class="muted" id="intersections-intro"></p>
     <div style="overflow-x:auto">
     <table class="rank" id="intersections-table">
@@ -116,7 +140,7 @@
 
   <section class="card" id="emerging-card">
     <div class="section-head">
-      <h2>Emerging and fading intersections</h2>
+      <h2>Changes near ranked intersections</h2>
       <div class="segmented emerging-toggle" role="group" aria-label="Emerging or fading intersections">
         <button type="button" data-emerging="up" class="active">Rising</button>
         <button type="button" data-emerging="down">Falling</button>
@@ -196,6 +220,8 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=20261228x"></script>
+  <script src="js/area.js?v=20270101d"></script>
+  <script src="js/report.js?v=20270101d"></script>
+  <script src="js/app.js?v=20270101d"></script>
 </body>
 </html>

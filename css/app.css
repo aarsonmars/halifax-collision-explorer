@@ -267,15 +267,15 @@ table.rank tbody tr:hover { background:#1a2637; }
 .panel-radius { margin:.2rem 0 .8rem; }
 .circle-label { color:#2dd4bf; font-size:11px; font-weight:700; text-shadow:0 1px 3px #0b0f16; white-space:nowrap; }
 
-.tap-mode { margin-left:auto; align-items:center; }
-.tap-mode-label { color:var(--muted); font-size:.85rem; padding:0 .2rem 0 .6rem; }
-.tap-mode button { min-height:40px; padding:.45rem .8rem; }
-@media (max-width: 760px) { .tap-mode { margin-left:0; } .tap-mode button { min-height:44px; } }
+
+
+
+
 
 /* Cursor says what a click does: crosshair = pick a place (intersection),
    pointer = pick a dot (one crash). Dragging still pans in both modes. */
-#map.tap-intersection { cursor: crosshair; }
-#map.tap-collision { cursor: pointer; }
+
+
 
 .centre-handle { width:14px; height:14px; margin:9px; border-radius:50%; background:#2dd4bf;
   border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.6); cursor:grab; }
@@ -306,7 +306,7 @@ table.rank tbody tr:hover { background:#1a2637; }
   border-radius:50%; background:#2dd4bf; border:2px solid #0b1220; cursor:pointer; }
 
 /* Controls grouped by job: layer+search / year / filter chips;
-   tap mode + circle float on the map. */
+   radius control floats on the map. */
 .map-wrap { position:relative; }
 .map-floating { position:absolute; top:10px; right:10px; z-index:800;
   display:flex; flex-direction:column; gap:8px; align-items:flex-end;
@@ -493,3 +493,6 @@ tr.rank-extra[hidden] { display:none; }
   #map { height:calc(100dvh - 338px); }
   .subtitle { font-size:.9rem; }
 }
+#map.placing { cursor:crosshair }
+#map.placing .leaflet-marker-icon { pointer-events:none }
+#place[aria-pressed=true] { background:var(--accent);color:var(--bg) }

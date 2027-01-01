@@ -190,5 +190,39 @@ if app.get("pedestrianDetail"):
     joined = sum(r["COLLISION_SK"] in sks for r in ped)
     check("pedestrian join count", joined == app["pedestrianDetail"]["joined"])
 
+print("== area investigation ==")
+ordered = sorted(clean, key=dt)
+lookups = app["dicts"]
+check("stable point IDs", {v for v in C["inter"] if v >= 0} <=
+      {int(r["INTERSECT_ID"]) for r in inters_raw})
+check("legacy Armdale URL", app["legacy"]["3664"] == 4133)
+check("unique collision keys", len(ordered) == len(sks))
+check("weekday alignment", C["dow"] == [dt(r).weekday() for r in ordered])
+check("surface alignment", [lookups["surface"][v] for v in C["surface"]] ==
+      [r.get("ROAD_SURFACE") or "Unknown" for r in ordered])
+check("intersection flag", all(bool(f & 256) == (r["INTERSECTION_RELATED"] == "Y")
+                              for f, r in zip(C["flags"], ordered)))
+units = collections.defaultdict(list)
+for vehicle in veh:
+    actions = {vehicle.get(k) for k in ("DRIVER_ACTION_1", "DRIVER_ACTION_2")}
+    actions -= {"None", "Unknown", "Not applicable", "", None}
+    actions = {"Failing to yield right-of-way" if a.startswith("Failing to y") else a
+               for a in actions}
+    units[vehicle["COLLISION_SK"]].append((
+        vehicle["VEHICLE_MANOEUVRE"] or "Unknown",
+        vehicle["VEHICLE_TRAVEL_DIRECTION"] or "Unknown", actions))
+check("unit pairing and both action fields", all(
+    [(lookups["movement"][m], lookups["direction"][d], {lookups["action"][v] for v in entries})
+     for m, d, *entries in group] == units[r["COLLISION_SK"]]
+    for group, r in zip(C["units"], ordered)))
+locations = collections.defaultdict(set)
+for record in ped:
+    if record["LOCATION"] not in (None, "", "Not applicable"):
+        locations[record["COLLISION_SK"]].add(record["LOCATION"])
+check("pedestrian locations", all(
+    {lookups["crossing"][v] for v in codes} ==
+    (locations[r["COLLISION_SK"]] if r["PEDESTRIAN_COLLISIONS"] == "Y" else set())
+    for codes, r in zip(C["crossing"], ordered)))
+
 print(f"\n{passed} passed, {len(failed)} failed")
 sys.exit(1 if failed else 0)

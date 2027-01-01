@@ -1,9 +1,9 @@
 {
-  "raw_collisions": 48638,
+  "raw_collisions": 49487,
   "excluded_no_datetime": 39,
   "excluded_no_coords": 0,
   "coords_recovered_from_geometry": 109,
-  "cleaned": 48599,
+  "cleaned": 49448,
   "complete_years": [
     2018,
     2019,
@@ -15,11 +15,11 @@
     2025
   ],
   "partial_year": 2026,
-  "coverage_end": "2026-10-31",
-  "app_data_bytes": 3203547,
+  "coverage_end": "2026-11-30",
+  "app_data_bytes": 4591075,
   "snap_sensitivity": {
-    "30": 27251,
-    "50": 32466,
-    "75": 37343
+    "30": 27711,
+    "50": 33034,
+    "75": 37984
   }
 }

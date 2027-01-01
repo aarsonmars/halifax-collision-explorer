@@ -80,6 +80,38 @@ class DictEncoder:
         return self.index[v]
 
 
+def area_details(cleaned, cols):
+    """Keep collision counts separate from vehicle and pedestrian row counts."""
+    labels = {name: DictEncoder() for name in
+              ("surface", "street", "action", "movement", "direction", "crossing")}
+    vehicles = collections.defaultdict(list)
+    pedestrians = collections.defaultdict(set)
+    for v in load("involved_vehicle"):
+        actions = set()
+        for key in ("DRIVER_ACTION_1", "DRIVER_ACTION_2"):
+            value = (v.get(key) or "").strip()
+            if value in ("", "None", "Unknown", "Not applicable"):
+                continue
+            if value.startswith("Failing to y"):
+                value = "Failing to yield right-of-way"
+            actions.add(labels["action"].encode(value))
+        vehicles[v["COLLISION_SK"]].append([
+            labels["movement"].encode(v.get("VEHICLE_MANOEUVRE")),
+            labels["direction"].encode(v.get("VEHICLE_TRAVEL_DIRECTION")),
+            *sorted(actions)])
+    for p in load("involved_pedestrian"):
+        if p.get("LOCATION") and p["LOCATION"] != "Not applicable":
+            pedestrians[p["COLLISION_SK"]].add(labels["crossing"].encode(p["LOCATION"]))
+    assert len(set(c["sk"] for c in cleaned)) == len(cleaned)
+    for c in cleaned:
+        cols["surface"].append(labels["surface"].encode(c["surface"]))
+        cols["dow"].append(c["dow"])
+        cols["street"].append(labels["street"].encode(c["road1"]))
+        cols["units"].append(vehicles.get(c["sk"], []))
+        cols["crossing"].append(sorted(pedestrians.get(c["sk"], [])) if c["flags"] & FLAG["ped"] else [])
+    return {key: enc.values for key, enc in labels.items()}
+
+
 def main():
     collisions_raw = load("collisions")
     intersections_raw = load("street_intersections")
@@ -91,8 +123,9 @@ def main():
             continue
         lat, lon = merc_to_latlon(r["_x"], r["_y"])
         name = re.sub(r"\s*\[[^\]]*\]", "", (r.get("INTERSECTION_NAME") or "")).strip()
-        inters.append({"name": title_street(name.replace(" - ", " / ")) if name else "Unnamed intersection",
+        inters.append({"point_id": int(r["INTERSECT_ID"]), "name": title_street(name.replace(" - ", " / ")) if name else "Unnamed intersection",
                        "lat": round(lat, 6), "lon": round(lon, 6)})
+    assert len({p["point_id"] for p in inters}) == len(inters)
     cell = 0.002  # ~200 m
     grid = collections.defaultdict(list)
     for i, p in enumerate(inters):
@@ -206,7 +239,7 @@ def main():
     for rank, (idx, a) in enumerate(ranked[:60], 1):
         p = inters[idx]
         top_intersections.append({
-            "id": idx, "rank": rank,
+            "id": p["point_id"], "rank": rank,
             "name": p["name"], "lat": p["lat"], "lon": p["lon"],
             "total": a["total"], "harm": a["harm"], "fatal": a["fatal"],
             "vulnHarm": a["vuln_harm"],
@@ -219,7 +252,7 @@ def main():
     for idx, a in inter_agg.items():
         if a["total"] > 0:
             p = inters[idx]
-            search_inters.append({"id": idx, "rank": rank_of[idx], "name": p["name"],
+            search_inters.append({"id": p["point_id"], "rank": rank_of[idx], "name": p["name"],
                                   "lat": p["lat"], "lon": p["lon"],
                                   "total": a["total"], "harm": a["harm"]})
     search_inters.sort(key=lambda x: -x["harm"])
@@ -326,7 +359,7 @@ def main():
             "byYearHarm": [sum(1 for c in rh if c["year"] == y) for y in complete_years],
         }
 
-    # --- vehicle / pedestrian tables (optional until downloaded) ---
+    # --- vehicle / pedestrian tables (required for area diagnostics) ---
     vehicle_factors = None
     if (RAW / "involved_vehicle.json").exists():
         vehicle_factors = build_vehicle_factors(cleaned, complete_years, harm)
@@ -346,9 +379,11 @@ def main():
         cols["weather"].append(enc_weather.encode(c["weather"]))
         cols["light"].append(enc_light.encode(c["light"]))
         cols["road"].append(enc_road.encode(c["road1"] + (" / " + c["road2"] if c["road2"] else "")))
-        cols["inter"].append(c["inter"])  # snapped intersection id, -1 = none within 50 m
+        cols["inter"].append(inters[c["inter"]]["point_id"] if c["inter"] >= 0 else -1)  # snapped intersection id, -1 = none within 50 m
 
+    area_dicts = area_details(cleaned, cols)
     data = {
+        "legacy": json.loads((ROOT / "src/legacy-points.json").read_text()),
         "meta": {
             "generated": datetime.date.today().isoformat(),
             "coverageStart": min(c["dt"] for c in cleaned).date().isoformat(),
@@ -364,7 +399,7 @@ def main():
         "vehicleFactors": vehicle_factors, "pedestrianDetail": pedestrian_detail,
         "when": when, "vulnerable": vuln_detail,
         "searchIntersections": search_inters,
-        "dicts": {"config": enc_config.values, "roadcfg": enc_roadcfg.values,
+        "dicts": {**area_dicts, "config": enc_config.values, "roadcfg": enc_roadcfg.values,
                   "weather": enc_weather.values, "light": enc_light.values,
                   "road": enc_road.values},
         "collisions": dict(cols),
