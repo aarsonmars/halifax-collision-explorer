@@ -106,6 +106,60 @@ function computeFiltered() {
 const pct = (x, digits = 1) => (x * 100).toFixed(digits) + "%";
 
 /* ---------- canvas points / heat layer ---------- */
+// Cache world coordinates and group identical reports once per filter change.
+let pointIndex, indexedRows;
+function visibleGroups(bounds) {
+  if (indexedRows !== state.filtered) {
+    indexedRows = state.filtered;
+    pointIndex = new Map();
+    const grouped = new Map();
+    for (const i of indexedRows) {
+      const key = C().lat[i] + "/" + C().lon[i];
+      let point = grouped.get(key);
+      if (!point) {
+        const lat=C().lat[i]/1e5, lon=C().lon[i]/1e5;
+        const cell=Math.floor(lat*50)*100000+Math.floor(lon*50);
+        if (!pointIndex.has(cell)) pointIndex.set(cell,[]);
+        point={i,lat,lon,world:map.project([lat,lon],0),severity:0,count:0,weights:[0,0,0]};
+        grouped.set(key,point);
+        pointIndex.get(cell).push(point);
+      }
+      const k=C().flags[i]&FLAG.fatal?2:isHarm(i)?1:0;
+      point.weights[k]++;
+      point.count++;
+      if(k>point.severity){point.i=i;point.severity=k}
+    }
+  }
+  const buckets=[[],[],[]];
+  const south=bounds.getSouth(),north=bounds.getNorth(),west=bounds.getWest(),east=bounds.getEast();
+  function visit(cell){
+    if(!cell)return;
+    for(const p of cell)if(p.lat>=south&&p.lat<=north&&p.lon>=west&&p.lon<=east)buckets[p.severity].push(p);
+  }
+  if((north-south)*(east-west)*2500>pointIndex.size){
+    for(const cell of pointIndex.values())visit(cell);
+  }else{
+    for(let y=Math.floor(south*50);y<=Math.floor(north*50);y++)
+      for(let x=Math.floor(west*50);x<=Math.floor(east*50);x++)visit(pointIndex.get(y*100000+x));
+  }
+  return buckets;
+}
+const heatSprites=new Map();
+function heatSprite(radius,k){
+  const key=radius*4+k;
+  if(!heatSprites.has(key)){
+    const stamp=document.createElement("canvas");
+    stamp.width=stamp.height=2*radius;
+    const ctx=stamp.getContext("2d"),w=[.03,.1,.4][k];
+    const g=ctx.createRadialGradient(radius,radius,0,radius,radius,radius);
+    g.addColorStop(0,`rgba(239,68,68,${.5*w})`);
+    g.addColorStop(.4,`rgba(249,115,22,${.32*w})`);
+    g.addColorStop(1,"rgba(29,78,216,0)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,2*radius,2*radius);
+    heatSprites.set(key,stamp);
+  }
+  return heatSprites.get(key);
+}
 const CanvasLayer = L.Layer.extend({
   onAdd(map) {
     this._map = map;
@@ -113,76 +167,62 @@ const CanvasLayer = L.Layer.extend({
     this._canvas.style.position = "absolute";
     this._canvas.style.pointerEvents = "none";
     map.getPanes().overlayPane.appendChild(this._canvas);
-    map.on("move zoom resize moveend zoomend", this._reset, this);
-    this._reset();
-  },
-  onRemove(map) {
-    L.DomUtil.remove(this._canvas);
-    map.off("move zoom resize moveend zoomend", this._reset, this);
-  },
-  _reset() {
-    const size = this._map.getSize();
-    const topLeft = this._map.containerPointToLayerPoint([0, 0]);
-    L.DomUtil.setPosition(this._canvas, topLeft);
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    this._canvas.style.width = size.x + "px";
-    this._canvas.style.height = size.y + "px";
-    this._canvas.width = Math.round(size.x * ratio);
-    this._canvas.height = Math.round(size.y * ratio);
-    this._canvas.getContext("2d").setTransform(ratio,0,0,ratio,0,0);
-    this._topLeft = topLeft;
+    map.on("move",this._move,this);
+    map.on("zoomend resize moveend",this._move,this);
     this.draw();
   },
-  draw() {
-    if (!state.data || state.layer === "intersections" || !this._map) return;
-    const ctx = this._canvas.getContext("2d");
-    const size = this._map.getSize();
-    ctx.clearRect(0, 0, size.x, size.y);
-    const bounds = this._map.getBounds().pad(0.05);
-    const zoom = this._map.getZoom();
-    const pts = [];
-    for (const i of state.filtered) {
-      const lat = C().lat[i] / 100000, lon = C().lon[i] / 100000;
-      if (lat < bounds.getSouth() || lat > bounds.getNorth() ||
-          lon < bounds.getWest() || lon > bounds.getEast()) continue;
-      const p = this._map.latLngToContainerPoint([lat, lon]);
-      pts.push([p.x, p.y, i]);
+  onRemove(map) {
+    map.off("move",this._move,this);
+    map.off("zoomend resize moveend",this._move,this);
+    cancelAnimationFrame(this.frame);
+    this.frame=null;
+    L.DomUtil.remove(this._canvas);
+  },
+  _move(){
+    if(!this.anchor || !this.pixelOrigin.equals(map.getPixelOrigin()) || this.zoom!==map.getZoom() || !this.size.equals(map.getSize()) ||
+       map.containerPointToLayerPoint([0,0]).distanceTo(this.anchor)>this.pad-32)this.draw();
+  },
+  draw(){
+    if(!this._map || this.frame!=null)return;
+    this.frame=requestAnimationFrame(()=>{this.frame=null;this._reset()});
+  },
+  _reset(){
+    if(!state.data || !this._map || state.layer==="intersections")return;
+    const canvas=this._canvas,ctx=canvas.getContext("2d");
+    const size=this.size=map.getSize(),zoom=this.zoom=map.getZoom();
+    const pad=this.pad=Math.min(160,Math.max(80,Math.round(size.y*.2)));
+    this.pixelOrigin=map.getPixelOrigin().clone();
+    this.anchor=map.containerPointToLayerPoint([0,0]);
+    const pos=this.anchor.subtract([pad,pad]);
+    L.DomUtil.setPosition(canvas,pos);
+    const w=size.x+2*pad,h=size.y+2*pad,ratio=Math.min(2,window.devicePixelRatio||1);
+    if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+      canvas.style.width=w+"px";canvas.style.height=h+"px";
+      canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
     }
-    if (state.layer === "heat") {
-      const r = Math.max(9, Math.min(30, (zoom - 9) * 5.5));
-      ctx.globalCompositeOperation = "lighter";
-      for (const [x, y, i] of pts) {
-        const fl = C().flags[i];
-        const w = fl & FLAG.fatal ? 0.4 : fl & FLAG.injury ? 0.1 : 0.03;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(239,68,68,${0.5 * w})`);
-        g.addColorStop(0.4, `rgba(249,115,22,${0.32 * w})`);
-        g.addColorStop(1, "rgba(29,78,216,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.clearRect(0,0,w,h);
+    const bounds=L.latLngBounds(map.containerPointToLatLng([-pad,-pad]),map.containerPointToLatLng([size.x+pad,size.y+pad]));
+    const groups=visibleGroups(bounds),scale=map.getZoomScale(zoom,0),origin=map.getPixelOrigin().add(pos);
+    if(state.layer==="heat"){
+      const radius=Math.round(Math.max(9,Math.min(30,(zoom-9)*5.5)));
+      const sprites=[0,1,2].map(k=>heatSprite(radius,k));
+      ctx.globalCompositeOperation="lighter";
+      for(const group of groups)for(const p of group){
+        const x=Math.round(p.world.x*scale)-origin.x-radius,y=Math.round(p.world.y*scale)-origin.y-radius;
+        for(let k=0;k<3;k++)for(let n=0;n<p.weights[k];n++)ctx.drawImage(sprites[k],x,y);
       }
-      ctx.globalCompositeOperation = "source-over";
+      ctx.globalCompositeOperation="source-over";
       return;
-    }
-    // Use the highest severity at each exact location. The picker retains all reports.
-    const points = new Map();
-    for (const [x,y,i] of pts) {
-      const key = C().lat[i] + "/" + C().lon[i];
-      const severity = (C().flags[i] & FLAG.fatal) ? 2 : isHarm(i) ? 1 : 0;
-      const p = points.get(key);
-      if (!p) points.set(key,{x,y,i,severity,count:1});
-      else {
-        p.count++;
-        if (severity > p.severity) Object.assign(p,{i,severity});
-      }
     }
     const base = map.getContainer().dataset.base;
     const light = base === "light", satellite = base === "satellite";
     const t = Math.min(1,Math.max(0,(zoom-10)/9));
     const r = [1 + 4.3*t*t, 1.65 + 4.65*t*t, 2.8 + 4.6*t*t];
     const colors = light ? ["#007996","#d65400","#ae0c32"] : ["#36d9f2","#ff984c","#ff455c"];
-    for (const p of [...points.values()].sort((a,b)=>a.severity-b.severity)) {
-      const {x,y,i,severity:k,count} = p;
+    for(const group of groups)for(const p of group){
+      const x=Math.round(p.world.x*scale)-origin.x,y=Math.round(p.world.y*scale)-origin.y;
+      const {i,severity:k,count}=p;
       const inside = state.community ? areaMembers.has(i) :
         state.selected && zoom >= 14 ? distM(state.selected.lat,state.selected.lon,...pointOf(i))<=state.radius : null;
       const badge = zoom >= 17 && count>1;
@@ -836,20 +876,13 @@ function renderStatic() {
 
 /* ---------- legend / layer switching ---------- */
 function renderLegend() {
-  const el = $("#legend");
-  if (state.layer === "points") {
-    el.innerHTML = `
-      <span><i class="swatch-dot fatal-dot"></i>Collision with a fatality</span>
-      <span><i class="swatch-dot injury-dot"></i>Collision with injury</span>
-      <span><i class="swatch-dot pdo-dot"></i>Property damage only</span>
-      <span>Choose a dot for details or empty space for a circle. Use Select area over dense clusters. Drag the centre to move the circle. Numbers at close zoom count reports at the same point.</span>`;
-  } else if (state.layer === "heat") {
-    el.innerHTML = `<span><i class="heat-grad"></i>Harm density (fatal weighted most, then injury, then property-damage)</span>
-      <span>Heat shows concentration, not risk per trip.</span>`;
-  } else {
-    el.innerHTML = `<span><i class="swatch-dot fatal-dot"></i>Top-60 high-injury intersections (red = at least one fatal collision)</span>
-      <span>Marker size grows with injury count. Click for its profile.</span>`;
-  }
+  const ranked = state.layer === "intersections";
+  $("#filter-note").hidden = ranked;
+  $("#legend").innerHTML = ranked
+    ? '<span>Top 60 locations · all complete years · red indicates a fatality</span>'
+    : state.layer === "heat"
+    ? '<span><i class="heat-grad"></i>Harm density · fatalities weighted highest</span>'
+    : '<span><i class="swatch-dot fatal-dot"></i>Fatal</span><span><i class="swatch-dot injury-dot"></i>Injury</span><span><i class="swatch-dot pdo-dot"></i>Property damage only</span>';
 }
 function setLayer(layer) {
   setPlacement(false);
@@ -867,7 +900,6 @@ function setLayer(layer) {
     canvasLayer.draw();
   }
   renderLegend(); syncUrl();
-  if(layer==="intersections")$("#legend").insertAdjacentHTML("beforeend","<small>Fixed ranking · all complete years, no map filters</small>");
 }
 
 /* ---------- popup / map click ---------- */
