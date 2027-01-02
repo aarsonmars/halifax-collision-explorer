@@ -20,8 +20,8 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
   </script>
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=20270102a">
-  <link rel="stylesheet" href="css/area.css?v=20270102a">
+  <link rel="stylesheet" href="css/app.css?v=20270102h">
+  <link rel="stylesheet" href="css/area.css?v=20270102h">
 </head>
 <body>
   <header class="hero">
@@ -99,20 +99,37 @@
       </div>
     </section>
 
+    <button id="restore-panel" hidden aria-controls="panel" aria-label="View analysis">
+      <svg class="rail-arrow" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M5 13V9m5 4V3m5 10V6"/></svg>
+      <span>Analysis</span>
+    </button>
     <aside class="panel" id="panel">
-      <h2 id="panel-title">Intersection profile</h2>
-      <p class="muted" id="panel-sub">Click a row in the high-injury table, a marker, or search an intersection. The panel counts every collision inside the circle; bars compare with Halifax overall (white tick).</p>
-      <div class="stat-grid" id="panel-stats"></div>
-      <div id="area-actions" class="toolrow"><button id="pin">Compare areas</button><button id="csv">CSV ↓</button><button id="pdf">PDF ↓</button></div>
-      <div id="comparison"></div>
-      <div id="tabs" role="group" aria-label="Area analysis"></div>
-      <div id="overview">
-      <div id="area-summary"></div>
-      <div id="panel-compare"></div>
-      <div id="panel-trend"></div>
-      <div id="panel-types"></div>
-      <p class="note" id="panel-note"></p></div>
-      <div id="analysis"></div>
+      <div id="grip" role="separator" tabindex="0" aria-label="Resize analysis"></div>
+      <div id="profile-head">
+        <div class="profile-heading">
+          <h2 id="panel-title">Halifax overall</h2>
+          <button id="collapse" aria-label="Collapse analysis" title="Collapse analysis"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <p id="panel-sub"></p>
+        <div id="tabs" role="group" aria-label="Area analysis"></div>
+      </div>
+      <div id="panel-body">
+        <div id="panel-stats"></div>
+        <div id="area-actions" class="toolrow">
+          <button id="pin">Compare</button><button id="share">Share</button>
+          <details id="exports"><summary>Export ▾</summary><div><button id="csv">CSV ↓</button><button id="pdf">PDF ↓</button></div></details>
+        </div>
+        <div id="comparison"></div>
+        <div id="overview">
+          <div id="area-summary"></div>
+          <div id="panel-trend"></div>
+          <div id="panel-compare"></div>
+          <div id="panel-types"></div>
+          <p class="note" id="panel-note"></p>
+        </div>
+        <div id="analysis"></div>
+      </div>
     </aside>
   </main>
 
@@ -223,8 +240,8 @@
   <footer id="footer"></footer>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/area.js?v=20270102a"></script>
-  <script src="js/report.js?v=20270102a"></script>
-  <script src="js/app.js?v=20270102a"></script>
+  <script src="js/area.js?v=20270102h"></script>
+  <script src="js/report.js?v=20270102h"></script>
+  <script src="js/app.js?v=20270102h"></script>
 </body>
 </html>

@@ -95,9 +95,14 @@ function passesFilters(i) {
 function computeFiltered() {
   const [a, b] = yearBounds();
   state.filtered = [];
+  for(const road of roadsByName.values())road.shown=0;
   for (let i = 0; i < C().lat.length; i++) {
     const y = yearOf(i);
-    if (y >= a && y <= b && passesFilters(i)) state.filtered.push(i);
+    if (y >= a && y <= b && passesFilters(i)) {
+      state.filtered.push(i);
+      const road=roadById[C().street[i]];
+      if(road)road.shown++;
+    }
   }
   const harm = state.filtered.filter(isHarm).length;
   $("#filter-note").textContent =
@@ -378,13 +383,9 @@ function updatePanel() {
   $("#panel-title").textContent = commName || sel?.name || "Halifax overall";
   const scope = comm ? (comm.street !== undefined ? "Primary road name across HRM" : comm.custom ? "Drawn boundary" : "HRM community boundary")
     : overview ? "All HRM" : "Within " + state.radius + " m" + (sel.custom ? "" : " · nearby reports, any road");
-  $("#panel-sub").textContent = scope + " · " + periodLabel() + (overview ? ". Click a dot for its report or open space for a circle." : ". White ticks show HRM with the same filters.");
-  if(sel && !sel.custom)$("#panel-sub").textContent += " Ranked #"+sel.rank+" by nearest intersection within 50 m, complete years only.";
-  $("#panel-stats").innerHTML = `
-    <div class="stat"><strong>${fmt.format(s.total)}</strong><span>collisions</span></div>
-    <div class="stat"><strong style="color:var(--injury)">${fmt.format(s.harm)}</strong><span>injury collisions</span></div>
-    <div class="stat"><strong style="color:var(--fatal)">${fmt.format(s.fatal)}</strong><span>of which fatal</span></div>
-    <div class="stat"><strong>${s.total ? pct(s.harmShare) : "—"}</strong><span>were injury collisions${overview || !base.total ? "" : ` (HRM ${pct(base.harmShare)})`}</span></div>`;
+  $("#panel-sub").textContent = scope + " · " + periodLabel();
+  if(sel && !sel.custom)$("#panel-sub").textContent += " · Ranked #"+sel.rank+" by nearest intersection within 50 m, complete years only.";
+  $("#panel-stats").innerHTML = profileStats(s);
   const rows = [
     ["Injury share", s.harm, s.harmShare, base.harmShare],
     ["Pedestrian share", s.ped, s.pedShare, base.pedShare],
@@ -393,26 +394,8 @@ function updatePanel() {
     ["Distracted share", s.distracted, s.distractedShare, base.distractedShare],
     ["Dark/dusk/dawn", s.dark, s.darkShare, base.darkShare],
   ];
-  $("#panel-compare").innerHTML = !s.total ? "" : rows.map(([label, count, v, bv]) => {
-    const max = Math.max(v, bv, 0.01) * 1.25;
-    return `<div class="compare-row"><span class="lbl">${label}</span>
-      <div class="compare-track">
-        <div class="compare-fill" style="width:${(v / max * 100).toFixed(1)}%"></div>
-        <div class="compare-base" style="left:${(bv / max * 100).toFixed(1)}%"></div>
-      </div>
-      <span class="compare-val"><strong>${pct(v)}</strong> (${fmt.format(count)})${overview ? "" : ` vs ${pct(bv)}`}</span></div>`;
-  }).join("");
-  // Harm trend by year (same filters/years as the panel).
-  const years = [];
-  for (let y = a; y <= b; y++) years.push(y);
-  const byYear = years.map((y) => mine.filter((i) => yearOf(i) === y && isHarm(i)).length);
-  const maxY = Math.max(...byYear, 1);
-  $("#panel-trend").innerHTML = `
-    <div class="panel-section"><h3>Injury collisions by year</h3>
-    <div class="trend-bars">${years.map((y, k) => `
-      <div class="trend-col"><span class="trend-val">${byYear[k]}</span>
-      <div class="trend-bar" style="height:${Math.max(4, byYear[k] / maxY * 44)}px"></div>
-      <span class="trend-year">${y}</span></div>`).join("")}</div></div>`;
+  $("#panel-compare").innerHTML = s.total ? pairedBars(rows,overview,s.total,base.total) : "";
+  $("#panel-trend").innerHTML = trendLine(mine,a,b);
   // Top collision types among harm here.
   const byType = new Map();
   for (const i of mine) {
@@ -427,7 +410,7 @@ function updatePanel() {
   const note = $("#panel-note");
   note.className = s.total < 30 ? "note panel-warning" : "note";
   note.textContent = comm
-    ? comm.street !== undefined ? "Includes reports with this primary road name across HRM. Names can repeat or refer to separate segments." : comm.custom ? "Counts use the recorded coordinates within your polygon. Check points near its edges." : "Boundary is HRM's official community boundary (simplified for display); a few collisions near the edge may fall either side. Counts are not adjusted for population or traffic volume."
+    ? comm.street !== undefined ? "Includes reports with this primary road name across HRM, grouping common road type abbreviations. Names can repeat or refer to separate segments." : comm.custom ? "Counts use the recorded coordinates within your polygon. Check points near its edges." : "Boundary is HRM's official community boundary (simplified for display); a few collisions near the edge may fall either side. Counts are not adjusted for population or traffic volume."
     : overview
     ? "Counts are police-reported collisions, not people: the open data has no person-count or serious-injury field, so injury collisions here include fatal collisions, and the fatal count is part of that total, not added to it. Injury coding changed in 2022 and 2024, so year-to-year harm counts are not perfectly comparable."
     : s.total === 0
@@ -974,9 +957,9 @@ map.on("click", (e) => {
 
 /* ---------- controls ---------- */
 let urlTimer = null;
-function syncUrl() {
+function syncUrl(immediate=false) {
   clearTimeout(urlTimer);
-  urlTimer = setTimeout(() => {
+  const writeUrl = () => {
     const p = new URLSearchParams();
     if (state.selectedId !== null) {p.set("inter", state.selectedId); p.set("idType","hrm");}
     else if (state.selected && state.selected.custom)
@@ -989,7 +972,8 @@ function syncUrl() {
     if (f) p.set("f", f);
     saveAreaParams(p);
     if(location.protocol!=="file:")history.replaceState(null, "", "?" + p.toString());
-  }, 300);
+  };
+  if(immediate)writeUrl();else urlTimer=setTimeout(writeUrl,300);
 }
 function refresh() { if(!state.data)return; map.closePopup(); computeFiltered(); canvasLayer.draw(); updatePanel(); syncUrl(); }
 
@@ -1006,6 +990,7 @@ $("#place").onclick = () => {
   stopDrawing();
   map.closePopup();
   if (state.layer === "intersections") setLayer("points");
+  if(innerWidth<=900 && !state.placing)collapseProfile(true);
   setPlacement(!state.placing);
 };
 document.addEventListener("keydown", e => {
@@ -1093,7 +1078,7 @@ const searchInput = $("#search"), searchResults = $("#search-results");
 /* Curated neighbourhoods/communities: people search "Bedford", not a
    cross-street. Selecting one flies there and drops a 1 km custom area. */
 const PLACES = [
-  ["Downtown Halifax", 44.6488, -63.5752], ["North End Halifax", 44.6620, -63.5950],
+  ["Halifax", 44.6488, -63.5752], ["Downtown Halifax", 44.6488, -63.5752], ["North End Halifax", 44.6620, -63.5950],
   ["South End Halifax", 44.6300, -63.5800], ["West End Halifax", 44.6450, -63.6050],
   ["Fairview", 44.6600, -63.6300], ["Clayton Park", 44.6600, -63.6600],
   ["Spryfield", 44.6100, -63.6200], ["Armdale", 44.6400, -63.6200],
@@ -1107,21 +1092,56 @@ const PLACES = [
   ["Burnside", 44.7100, -63.5900], ["Windsor Junction", 44.8000, -63.6200],
   ["Musquodoboit Harbour", 44.7900, -63.1500], ["Sheet Harbour", 44.9200, -62.5300],
 ];
+const searchIcons = {
+  place: '<path d="M4 7l10-4 7 7-4 10-13-3Z"/><circle cx="4" cy="7" r="1.6"/><circle cx="17" cy="20" r="1.6"/>',
+  street: '<path d="M8 3L4 21M16 3l4 18M12 3v3m0 5v3m0 5v2"/>',
+  i: '<path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/>'
+};
+const junctionLabel = x => x.name.split("/").map(fullRoadName).join(" × ");
+function searchLabel(name,terms){
+  const lower=name.toLowerCase();
+  for(const term of terms){
+    const start=lower.indexOf(term);
+    if(start<0)continue;
+    const end=start+term.length;
+    return esc(name.slice(0,start))+"<mark>"+esc(name.slice(start,end))+"</mark>"+esc(name.slice(end));
+  }
+  return esc(name);
+}
 searchInput.addEventListener("input", () => {
   const q = searchInput.value.trim().toLowerCase();
   if (q.length < 3 || !state.data) { searchResults.hidden = true; return; }
-  const placeHits = PLACES.filter(([name]) => name.toLowerCase().includes(q)).slice(0, 3);
-  const streets = names("street").map((s,i)=>[s,i]).filter(([s])=>s!=="Unknown"&&s.toLowerCase().includes(q)).sort(([a],[b])=>a.length-b.length).slice(0,3);
-  const hits = state.data.searchIntersections
-    .filter((x) => x.name.toLowerCase().includes(q)).slice(0, 8 - placeHits.length);
-  searchResults.innerHTML = (placeHits.length || hits.length || streets.length)
-    ? placeHits.map(([name], i) =>
-        `<button data-place="${i}">${name} <span class="muted">(area)</span></button>`).join("")
-      + hits.map((x, i) => `<button data-i="${i}">${x.name} <span class="muted">(${x.harm} injury)</span></button>`).join("")
-    + streets.map(([s,i])=>'<button data-street="'+i+'">'+esc(s)+' · primary road</button>').join("")
-    : `<button disabled>No match</button>`;
+  const key=q.split(/[×/]/).map(roadKey).join(" / ");
+  const exactFirst=(a,b)=>Number(b.key===key)-Number(a.key===key);
+  const placeHits = PLACES.filter(([name]) => name.toLowerCase().includes(q))
+    .sort(([a],[b])=>Number(b.toLowerCase()===q)-Number(a.toLowerCase()===q)).slice(0,3);
+  const streets = [...roadsByName.values()]
+    .filter(r=>r.key!=="unknown" && (r.key.includes(key)||r.aliases.some(a=>a.includes(q))))
+    .sort((a,b)=>exactFirst(a,b)||a.name.length-b.name.length).slice(0,3);
+  const hits = junctionSearch.filter(r=>r.key.includes(key)||r.raw.includes(q))
+    .sort(exactFirst).slice(0,8-placeHits.length).map(r=>r.x);
+  const terms=[key.replaceAll(" / "," × "),q];
+  const rows=[];
+  function addResult(type,id,name,detail){
+    const exact=terms.includes(name.toLowerCase());
+    const html=`<button data-${type}="${id}">
+      <svg aria-hidden="true" viewBox="0 0 24 24">${searchIcons[type]}</svg>
+      <span>${searchLabel(name,terms)}<small>${esc(detail)}</small></span></button>`;
+    rows.push({exact,html});
+  }
+  placeHits.forEach(([name],i)=>{
+    const boundary=state.communities?.some(f=>f.properties.GSA_NAME===name.toUpperCase());
+    addResult("place",i,name,boundary?"Area · Community boundary":"Area · 1 km radius");
+  });
+  hits.forEach((x,i)=>addResult("i",i,junctionLabel(x),
+    `Intersection · ${x.harm} injury collision${x.harm===1?"":"s"}`));
+  streets.forEach(({id,name,count,shown})=>addResult("street",id,name,
+    `Road · ${fmt.format(shown)} of ${fmt.format(count)} collision${count===1?"":"s"} match${count===1?"es":""} filters`));
+  searchResults.innerHTML=rows.sort((a,b)=>b.exact-a.exact).map(r=>r.html).join("")
+    || "<button disabled>No match</button>";
+  searchResults.scrollTop=0;
   for(const b of allNodes("[data-street]"))b.onclick=()=>{
-    selectCommunity({street:+b.dataset.street});searchInput.value=names("street")[+b.dataset.street];searchResults.hidden=true;setLayer("points");
+    selectCommunity({street:+b.dataset.street});searchInput.value=roadById[+b.dataset.street].name;searchResults.hidden=true;setLayer("points");
   };
   searchResults.hidden = false;
   searchResults.querySelectorAll("button[data-place]").forEach((b) =>
@@ -1148,7 +1168,7 @@ searchInput.addEventListener("input", () => {
     b.addEventListener("click", () => {
       const x = hits[+b.dataset.i];
       selectIntersection(x, { zoom: true });
-      searchResults.hidden = true; searchInput.value = x.name;
+      searchResults.hidden = true; searchInput.value = junctionLabel(x);
     }));
 });
 document.addEventListener("click", (e) => {
@@ -1162,6 +1182,7 @@ document.addEventListener("click", (e) => {
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }))
   .then((data) => {
     state.data = data;
+    indexRoadNames(data);
     if(state.selectedId !== null && params.get("idType") !== "hrm")
       state.selectedId=data.legacy[state.selectedId]??null;
     initArea();
